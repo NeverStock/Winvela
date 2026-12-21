@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/NeverStock/Winvela/releases/latest">Download for Mac</a> &nbsp; | &nbsp;
   <a href="docs/build.md">Build from source</a> &nbsp; | &nbsp;
   <a href="docs/guide.md">User guide</a>
 </p>
@@ -30,7 +31,19 @@
 
 ## Get started
 
-This is a **source release** for Apple silicon. The app targets macOS 14 and later. Building requires Apple developer tools with the macOS 27 SDK and Swift 6.4, Python 3.9 or later, and internet access.
+Winvela requires an **Apple silicon Mac running macOS 14 or later**.
+
+1. Download the **.dmg** from the [latest release](https://github.com/NeverStock/Winvela/releases/latest). Compare its SHA-256 checksum with the value on the release page.
+2. Open the disk image, drag **Winvela** into **Applications** and eject the image.
+3. Open Winvela from Applications. Press **⌘N**, enter the PC address and Windows account, then choose **Connect**. Verify any certificate prompt with the PC administrator.
+
+**First launch.** The current build uses a self-signed certificate and has no Apple Developer ID signature or Apple notarization. macOS may block the first launch. Review [Apple's guidance on opening downloaded apps](https://support.apple.com/en-us/102445) before deciding whether to proceed.
+
+The [user guide](docs/guide.md) covers importing profiles, clipboard transfers, audio and keyboard shortcuts.
+
+## Build from source
+
+Building requires Apple developer tools with the macOS 27 SDK and Swift 6.4, Python 3.9 or later, and internet access.
 
 To compile the app and its Keychain service and test against a local RDP server, run the following from the project root. No signing identity or Windows PC is required.
 
@@ -38,14 +51,12 @@ To compile the app and its Keychain service and test against a local RDP server,
 bash build-macos.sh check
 ```
 
-To **run Winvela**, [set up a local code signing identity](docs/build.md) first. Then build and open the app.
+To run your own build, [set up a local code signing identity](docs/build.md) first. Then build and open the app.
 
 ```sh
 bash build-macos.sh
 open .build/dist/Winvela.app
 ```
-
-Press **⌘N**, enter the PC address and Windows account, then choose **Connect**. Verify any certificate prompt with the PC administrator. The [user guide](docs/guide.md) covers importing profiles, clipboard transfers, audio and keyboard shortcuts.
 
 ## Compatibility
 

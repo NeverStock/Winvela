@@ -12,11 +12,15 @@ esac
 mkdir -p .build/{src,tools,downloads,prefix,tmp}
 cp scripts/native/*.{sh,py,h,c,txt} .build/
 source .build/env.sh
+# Strip developer paths from Rust source locations in distributed binaries.
+if [[ -z "${CARGO_ENCODED_RUSTFLAGS:-}" && -z "${RUSTFLAGS:-}" ]]; then
+  export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$ROOT=winvela-build"
+fi
 export CARGO_BUILD_JOBS=8 CARGO_TARGET_DIR="$ROOT/cargo-target" WINVELA_PREFIX="$ROOT/prefix"
 (
   cd .build
   if [[ ! -x tools/rust/bin/rustc || ! -x tools/py/bin/cmake ]]; then bash tools.sh; fi
-  if [[ ! -f prefix/lib/libssl.a || ! -d src/freerdp-3.35.0 ]]; then bash deps.sh; fi
+  if [[ ! -f prefix/.ssl-portable-3.5.10 || ! -f prefix/lib/libssl.a || ! -d src/freerdp-3.35.0 ]]; then bash deps.sh; fi
   bash rdplib.sh
 )
 export DYLD_LIBRARY_PATH="$ROOT/tools/rust/lib"

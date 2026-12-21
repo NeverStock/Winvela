@@ -8,6 +8,8 @@ grep -q 'instance->Open(instance, "127.0.0.1"' "$sample"
 python3 instrument.py
 cmake --build rdp -j 6
 mkdir -p test
+# The sample peer also looks in its working directory for the desktop icon.
+cp prefix/share/FreeRDP/images/test_icon.bmp test/
 cd test
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 -keyout key.pem -out cert.pem -subj "/CN=winvela.test" > cert.log 2>&1
 chmod 600 key.pem

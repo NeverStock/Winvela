@@ -29,6 +29,8 @@ The [GitHub Actions workflow](../.github/workflows/macos.yml) runs the same comm
 
 ## Build a runnable app
 
+If you only want to use Winvela, download the [macOS disk image](https://github.com/NeverStock/Winvela/releases/latest). It includes the signed client and Winvela Access. You do not need to create a certificate to install it.
+
 Run the signing path only on a checkout you trust. A local build uses your Mac's signing identity. It is intended for personal use and has no Apple Developer ID signature or notarization.
 
 1. If you already have **Winvela Local Code Signing** in your login keychain, reuse it. Creating a second identity with that name will stop the build.
@@ -44,6 +46,8 @@ open .build/dist/Winvela.app
 The build leaves `/Applications/Winvela.app` in place. The signed build uses the same local settings and Keychain service as the installed application. Use a separate macOS account if you need to work with disposable data.
 
 ### Updating an existing installation
+
+Use the same installation method for updates. A GitHub build and a build made with your own certificate have different signing identities. The local signing script will stop if it finds a copy in Applications signed with another certificate.
 
 Keep the installed app in place during the build. The signing script checks the installed identity and reuses the signed XPC service when its source digest matches. This preserves the helper's identity across ordinary updates. If the identity differs, investigate before replacing the app. A new certificate with the same name has a different fingerprint.
 
