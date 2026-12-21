@@ -1,0 +1,63 @@
+<p align="center">
+  <img src="mac/Assets/Winvela.png" width="108" alt="">
+</p>
+
+<h1 align="center">Winvela</h1>
+
+<p align="center">
+  A native Remote Desktop client for Apple silicon Macs.<br>
+  Connect directly to Windows, keep several desktops open and move them between windows.
+</p>
+
+<p align="center">
+  <a href="docs/build.md">Build from source</a> &nbsp; | &nbsp;
+  <a href="docs/guide.md">User guide</a> &nbsp; | &nbsp;
+  <a href="docs/guide.ru.md">Руководство на русском</a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/connections-dark.png">
+  <img src="docs/images/connections.png" width="992" alt="Winvela with saved PCs grouped by folder and per-PC account and audio settings">
+</picture>
+
+## Highlights
+
+- **Direct RDP.** Use TCP with negotiated UDP when available, or choose TCP only per PC. Check the active transport, round-trip time and resolution in the session toolbar.
+- **A desktop that fits.** Resize Windows with the Mac window or keep a fixed resolution. Adjust Windows DPI independently. Detach a running session and restore its window position next time.
+- **Native controls.** Move the floating toolbar button out of your way. Switch between text input and physical keys. Choose from 16 interface languages.
+- **Shared clipboard.** Copy text, images, files and folders in both directions. Track file transfer speed and time remaining.
+- **Per-PC audio.** Sound and microphone input start off. Opt into live controls if you want to switch them during a session.
+- **Saved connections.** Group PCs in folders, import direct connections from Windows App or `.rdp` files, and optionally save passwords in macOS Keychain.
+
+## Get started
+
+This is a **source release** for Apple silicon. The app targets macOS 14 and later. Building requires Apple developer tools with the macOS 27 SDK and Swift 6.4, Python 3.9 or later, and internet access.
+
+To compile the app and its Keychain service and test against a local RDP server, run the following from the project root. No signing identity or Windows PC is required.
+
+```sh
+bash build-macos.sh check
+```
+
+To **run Winvela**, [set up a local code signing identity](docs/build.md) first. Then build and open the app.
+
+```sh
+bash build-macos.sh
+open .build/dist/Winvela.app
+```
+
+Press **⌘N**, enter the PC address and Windows account, then choose **Connect**. Verify any certificate prompt with the PC administrator. The [user guide](docs/guide.md) covers importing profiles, clipboard transfers, audio and keyboard shortcuts.
+
+## Compatibility
+
+Winvela supports direct desktop connections with TLS and password-based Network Level Authentication. Features such as UDP, live resizing and clipboard redirection depend on the server and network. RD Gateway, Azure Virtual Desktop, RemoteApp, interactive Entra ID, smart cards, printer and drive redirection are outside the current scope.
+
+## Development
+
+The [Swift interface](mac/App.swift) uses AppKit, SwiftUI and Metal. The [Rust core](src/lib.rs) manages profiles and sessions. A [native bridge](native/bridge.c) connects it to FreeRDP and WinPR, with VideoToolbox for H.264. [Winvela Access](native/keychain/Access.m) is a separate XPC service for saved credentials.
+
+See [build and test instructions](docs/build.md), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md).
+
+## License
+
+Winvela is licensed under [Apache 2.0](LICENSE). The build collects third-party notices in `Winvela.app/Contents/Resources/Notices.txt`.

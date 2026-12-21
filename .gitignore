@@ -1,0 +1,42 @@
+# Build products and local testing
+/.build/
+/target/
+/dist/
+/qa/
+/design-qa.md
+*.app/
+*.dSYM/
+*.dmg
+*.pkg
+*.zip
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+
+# macOS and local editor settings
+.DS_Store
+._*
+*.xcuserstate
+xcuserdata/
+.idea/
+.vscode/
+
+# Personal profiles, session captures and signing material
+.env
+.env.*
+*.rdp
+*-v[0-9]*.json
+*.keychain*
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.crt
+*.der
+*.sam
+*.pcap
+*.pcapng

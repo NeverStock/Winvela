@@ -1,0 +1,66 @@
+use std::{env, path::PathBuf};
+fn main() {
+    let root =
+        PathBuf::from(env::var_os("WINVELA_PREFIX").expect("Set WINVELA_PREFIX (see README)"));
+    if env::var_os("CARGO_FEATURE_AUDIO_PROBE").is_some() {
+        println!("cargo:rerun-if-changed=scripts/native/audio_probe.c");
+        cc::Build::new()
+            .file("scripts/native/audio_probe.c")
+            .flag("-std=c17")
+            .include(root.join("include/freerdp3"))
+            .include(root.join("include/winpr3"))
+            .compile("audio_probe");
+    }
+    println!("cargo:rerun-if-changed=native/bridge.c");
+    println!("cargo:rerun-if-changed=native/audio.h");
+    println!("cargo:rerun-if-changed=native/certificate.m");
+    println!("cargo:rerun-if-changed=native/permission.m");
+    println!("cargo:rustc-link-lib=framework=AVFoundation");
+    println!("cargo:rerun-if-changed=native/clipboard.h");
+    println!("cargo:rerun-if-env-changed=WINVELA_PREFIX");
+    println!("cargo:rerun-if-changed=native/vault.m");
+    println!("cargo:rerun-if-changed=native/keychain/Protocol.h");
+    println!("cargo:rustc-link-lib=framework=Security");
+    cc::Build::new()
+        .file("native/vault.m")
+        .file("native/certificate.m")
+        .file("native/permission.m")
+        .flag("-fobjc-arc")
+        .compile("winvela_file");
+    println!("cargo:rustc-link-lib=framework=AppKit");
+    cc::Build::new()
+        .file("native/bridge.c")
+        .define(
+            "WINVELA_AUDIO_PROBE",
+            if env::var_os("CARGO_FEATURE_AUDIO_PROBE").is_some() {
+                "1"
+            } else {
+                "0"
+            },
+        )
+        .flag("-std=c17")
+        .include(root.join("include/freerdp3"))
+        .include(root.join("include/winpr3"))
+        .include(root.join("include"))
+        .compile("winvela_bridge");
+    println!(
+        "cargo:rustc-link-search=native={}",
+        root.join("lib").display()
+    );
+    println!("cargo:rustc-link-search=native={}", root.join("lib/freerdp3").display());
+    // A locally signed build has no Apple Team ID for loading third-party
+    // dylibs under library validation. Keep all native dependencies static.
+    for lib in [
+        "freerdp-client3", "remdesk-common", "rdpsnd-common", "freerdp3", "winpr3", "ssl", "crypto",
+    ] {
+        let dir = if lib.ends_with("-common") { "lib/freerdp3" } else { "lib" };
+        let archive = root.join(dir).join(format!("lib{lib}.a"));
+        println!("cargo:rerun-if-changed={}", archive.display());
+        println!("cargo:rustc-link-lib=static={lib}");
+    }
+    for framework in [
+        "IOKit", "Carbon", "VideoToolbox", "CoreMedia", "CoreVideo", "CoreAudio", "AudioToolbox", "AVFAudio",
+    ] {
+        println!("cargo:rustc-link-lib=framework={framework}");
+    }
+}

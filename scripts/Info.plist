@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Winvela</string>
+  <key>CFBundleDisplayName</key><string>Winvela</string>
+  <key>CFBundleIdentifier</key><string>local.winvela.rdp</string>
+  <key>CFBundleVersion</key><string>28</string>
+  <key>CFBundleShortVersionString</key><string>0.21.2</string>
+  <key>CFBundleExecutable</key><string>Winvela</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>Winvela.icns</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>de</string>
+    <string>en</string>
+    <string>es</string>
+    <string>fr</string>
+    <string>it</string>
+    <string>pl</string>
+    <string>pt</string>
+    <string>tr</string>
+    <string>ru</string>
+    <string>uk</string>
+    <string>hy</string>
+    <string>hi</string>
+    <string>zh-Hans</string>
+    <string>zh-Hant</string>
+    <string>ja</string>
+    <string>ko</string>
+  </array>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Send audio from this Mac’s microphone to the Windows PC you enabled it for.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Connect directly over RDP to a computer you specify.</string>
+  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+</dict>
+</plist>

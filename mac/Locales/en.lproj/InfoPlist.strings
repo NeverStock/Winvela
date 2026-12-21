@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Connect directly over RDP to a computer you specify.";
+"NSMicrophoneUsageDescription" = "Send audio from this Mac’s microphone to the Windows PC you enabled it for.";
