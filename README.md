@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="docs/build.md">Build from source</a> &nbsp; | &nbsp;
-  <a href="docs/guide.md">User guide</a> &nbsp; | &nbsp;
-  <a href="docs/guide.ru.md">Руководство на русском</a>
+  <a href="docs/guide.md">User guide</a>
 </p>
 
 <picture>
