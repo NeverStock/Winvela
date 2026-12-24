@@ -32,16 +32,23 @@ jobs:
     name: Apple silicon
     needs: source
     # Native first for tags and manual runs. Branches and PRs start with the
-    # Intel cross-build. Switch pools on retry, then try the other ARM image.
+    # Intel cross-build. Switch pools on retry, then try the other Intel image.
     runs-on: >-
-      ${{ github.run_attempt >= 3 && 'macos-26' ||
+      ${{ github.run_attempt >= 3 && 'macos-26-intel' ||
           (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch') != (github.run_attempt == 2)
-          && 'xcode-27' || 'macos-26-intel' }}
+          && 'xcode-27' || 'macos-15-intel' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Select the macOS 26 SDK on Sequoia
+        if: runner.arch == 'X64'
+        run: |
+          if [[ "$(sw_vers -productVersion)" == 15.* ]]; then
+            test -d /Applications/Xcode_26.3.app/Contents/Developer
+            echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          fi
       - name: Show Apple toolchain
         run: |
           uname -m

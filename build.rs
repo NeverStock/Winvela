@@ -63,4 +63,15 @@ fn main() {
     ] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }
+    // WinPR uses __builtin_cpu_supports on Intel. Rust links its test binary
+    // with -nodefaultlibs, so Clang's CPU detection runtime must be explicit.
+    if env::var("TARGET").as_deref() == Ok("x86_64-apple-darwin") {
+        let clang = std::process::Command::new("xcrun")
+            .args(["clang", "-print-resource-dir"])
+            .output()
+            .expect("Locate the Apple Clang runtime");
+        assert!(clang.status.success(), "Clang resource directory unavailable");
+        let dir = String::from_utf8(clang.stdout).expect("Clang resource directory");
+        println!("cargo:rustc-link-arg={}/lib/darwin/libclang_rt.osx.a", dir.trim());
+    }
 }

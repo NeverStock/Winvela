@@ -27,8 +27,8 @@ The tests run a modified FreeRDP sample server on `127.0.0.1:33967` with a tempo
 
 The [GitHub Actions workflow](../.github/workflows/macos.yml) checks the source tree and shell syntax on Linux before running `bash build-macos.sh check` on a [GitHub-hosted Mac](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). It requires no signing secrets, saved profiles or remote Windows hosts. It does not publish a binary.
 
-- Branches and pull requests start on `macos-26-intel`. The check builds separate host and target libraries, cross-compiles the client and XPC service for arm64 and verifies both executables with `lipo`. The update and RDP tests run on Intel. Only `check` supports Intel.
-- Tags and manual runs start on `xcode-27` for native Apple silicon testing with the release SDK. The second attempt switches between Intel and Apple silicon. Subsequent attempts use the `macos-26` Apple silicon image. Check the toolchain step for the actual host architecture and SDK.
+- Branches and pull requests start on `macos-15-intel` with Xcode 26.3. The check builds separate host and target libraries, cross-compiles the client and XPC service for arm64 and verifies both executables with `lipo`. The update and RDP tests run on Intel. Only `check` supports Intel.
+- Tags and manual runs start on `xcode-27` for native Apple silicon testing with the release SDK. The second attempt switches between Intel and Apple silicon. Subsequent attempts use `macos-26-intel`. Check the toolchain step for the actual host architecture and SDK.
 
 If GitHub reports that it could not assign a Mac before any step started, a [separate workflow](../.github/workflows/retry-macos.yml) can retry the latest push or manual run up to twice. It reads GitHub job metadata without checking out code. Compilation failures, test failures and user cancellations require investigation. For pull requests, use **Re-run failed jobs** in Actions to request another attempt.
 
