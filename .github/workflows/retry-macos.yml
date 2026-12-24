@@ -1,0 +1,56 @@
+name: Retry unassigned Mac
+
+on:
+  workflow_run:
+    workflows: ["macOS build and tests"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.path == '.github/workflows/macos.yml' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      github.event.workflow_run.run_attempt < 3 &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      checks: read
+    # This privileged job only reads GitHub metadata. Never check out code or load artifacts here.
+    steps:
+      - name: Retry only when GitHub could not assign a Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          run="$repo/actions/runs/$RUN_ID"
+          job=$(gh api "$run/attempts/$ATTEMPT/jobs" --jq '
+            .jobs[] | select(.name == "Apple silicon" and .conclusion == "cancelled"
+              and (.runner_id // 0) == 0 and (.steps | length) == 0) | .id')
+          if [[ ! "$job" =~ ^[0-9]+$ ]]; then
+            echo "No unassigned Mac. Leaving the result unchanged."
+            exit 0
+          fi
+          reason=$(gh api "$repo/check-runs/$job/annotations" --jq '.[].message')
+          if [[ "$reason" != *"The job was not acquired by Runner of type hosted"* ]]; then
+            echo "No runner acquisition error. Leaving the result unchanged."
+            exit 0
+          fi
+          # Do not supersede a newer commit or a manual retry.
+          latest=$(gh api --method GET "$repo/actions/workflows/macos.yml/runs" \
+            -f branch="$BRANCH" -F per_page=1 --jq '
+            .workflow_runs[0] | select(.status == "completed" and .conclusion == "failure")
+            | "\(.id):\(.run_attempt)"')
+          if [[ "$latest" == "$RUN_ID:$ATTEMPT" ]]; then
+            gh api --method POST "$run/rerun-failed-jobs"
+            echo "Requested attempt $((ATTEMPT + 1)) of 3 for run $RUN_ID."
+          fi

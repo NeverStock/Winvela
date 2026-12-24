@@ -44,7 +44,7 @@ The [user guide](docs/guide.md) covers importing profiles, clipboard transfers, 
 
 ## Build from source
 
-Building requires Apple developer tools with the macOS 27 SDK and Swift 6.4, Python 3.9 or later, and internet access.
+Release builds use Apple developer tools with the macOS 27 SDK and Swift 6.4. You can also run the checks with the macOS 26 SDK. Both require Python 3.9 or later and internet access.
 
 To compile the app and its Keychain service and test against a local RDP server, run the following from the project root. No signing identity or Windows PC is required.
 

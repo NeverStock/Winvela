@@ -4,7 +4,7 @@ Run commands from the directory containing `Cargo.toml`. Use a native arm64 shel
 
 ## Toolchain
 
-Install Apple Command Line Tools or Xcode with the macOS 27 SDK and Swift 6.4. You also need Python 3.9 or later with `venv`, internet access, and several GiB of free disk space. Check the selected developer tools before starting.
+For release builds, use Apple Command Line Tools or Xcode with the macOS 27 SDK and Swift 6.4. The macOS 26 SDK also works for testing. Builds using that SDK omit the interactive glass effect introduced in macOS 27. You also need Python 3.9 or later with `venv`, internet access, and several GiB of free disk space. Check the selected developer tools before starting.
 
 ```sh
 uname -m
@@ -25,7 +25,9 @@ This checks repository contents, versions, documentation links and translations.
 
 The tests run a modified FreeRDP sample server on `127.0.0.1:33967` with a temporary certificate and a synthetic account. Leave this port free and run one test job at a time. The suite covers TCP with and without UDP, concurrent sessions, input, scale, resizing with and without Display Control, certificate decisions, and synthetic audio. Deliberate certificate rejection can produce TLS diagnostics during a successful test. Check the final exit status.
 
-The [GitHub Actions workflow](../.github/workflows/macos.yml) runs the same command on an [Apple silicon runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) with the [Xcode 27 image](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md). It requires no signing secrets, saved profiles or remote Windows hosts. It does not publish a binary.
+The [GitHub Actions workflow](../.github/workflows/macos.yml) checks the source tree and shell syntax on Linux before requesting an [Apple silicon runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) for the full `bash build-macos.sh check` command. Branches and pull requests start on `macos-26`. Tags start on `xcode-27`. The second attempt uses the other image. Later attempts use the original image. CI requires no signing secrets, saved profiles or remote Windows hosts. It does not publish a binary.
+
+If GitHub reports that it could not assign a Mac before any step started, a [separate workflow](../.github/workflows/retry-macos.yml) can retry the latest push or manual run up to twice. It reads GitHub job metadata without checking out code. Compilation failures, test failures and user cancellations require investigation. For pull requests, use **Re-run failed jobs** in Actions to request another attempt.
 
 ## Build a runnable app
 

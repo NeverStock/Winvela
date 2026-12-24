@@ -9,7 +9,9 @@ func material(_ content:NSView,_ radius:CGFloat,interactive:Bool=true)->NSView {
         glass.cornerRadius=radius
         glass.style = .regular
         glass.contentView=content
+        #if WINVELA_SDK_27_OR_NEWER
         if #available(macOS 27.0,*){glass.effectIsInteractive=interactive}
+        #endif
         return glass
     }
     let panel=NSVisualEffectView()
