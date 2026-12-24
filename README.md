@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/NeverStock/Winvela/releases/latest">Download for Mac</a> &nbsp; | &nbsp;
   <a href="docs/build.md">Build from source</a> &nbsp; | &nbsp;
-  <a href="docs/guide.md">User guide</a>
+  <a href="#user-guides">User guides in 16 languages</a>
 </p>
 
 <picture>
@@ -40,7 +40,13 @@ Winvela requires an **Apple silicon Mac running macOS 14 or later**.
 
 **First launch.** The current build uses a self-signed certificate and has no Apple Developer ID signature or Apple notarization. macOS may block the first launch. Review [Apple's guidance on opening downloaded apps](https://support.apple.com/en-us/102445) before deciding whether to proceed.
 
-The [user guide](docs/guide.md) covers importing profiles, clipboard transfers, audio and keyboard shortcuts.
+## User guides
+
+Choose your interface language for instructions on connections, keyboard shortcuts, display settings, clipboard transfers, audio, updates and local data.
+
+[Deutsch](docs/guides/de.md) | [English](docs/guide.md) | [Español](docs/guides/es.md) | [Français](docs/guides/fr.md) | [Italiano](docs/guides/it.md) | [Polski](docs/guides/pl.md) | [Português](docs/guides/pt.md) | [Türkçe](docs/guides/tr.md)
+
+[Русский](docs/guides/ru.md) | [Українська](docs/guides/uk.md) | [Հայերեն](docs/guides/hy.md) | [हिन्दी](docs/guides/hi.md) | [简体中文](docs/guides/zh-Hans.md) | [繁體中文](docs/guides/zh-Hant.md) | [日本語](docs/guides/ja.md) | [한국어](docs/guides/ko.md)
 
 ## Build from source
 

@@ -1,0 +1,65 @@
+# Podręcznik użytkownika Winvela
+
+[Wszystkie języki](../../README.md#user-guides)
+
+## Łączenie z komputerem
+
+1. Naciśnij **⌘N**. Podaj nazwę komputera lub adres IP, port (zwykle 3389) oraz nazwę użytkownika systemu Windows. Jeśli trzeba, użyj formatu `DOMAIN\user`.
+2. Wpisz hasło do systemu Windows. Aby zapamiętać je na tym Macu, włącz opcję „**Zachowuj dane logowania w pęku kluczy**”. Zapisz profil skrótem **⌘S**.
+3. Kliknij „**Połącz**”. macOS może poprosić o dostęp do sieci lokalnej. Jeśli pojawi się okno „**Sprawdź certyfikat**”, potwierdź odcisk SHA-256 u właściciela lub administratora komputera za pośrednictwem zaufanego kanału. Jeśli to niemożliwe, anuluj połączenie.
+4. Opcja „**Połącz raz**” pozostawia zapisany odcisk bez zmian. „**Zapamiętaj i połącz**” zapisuje zweryfikowany odcisk dla wszystkich profili z tym samym adresem i portem. Jeśli odcisk się zmieni, sprawdź nowy przed zaakceptowaniem. Aby usunąć zapisany odcisk, kliknij komputer prawym przyciskiem i wybierz „**Zapomnij certyfikat**”.
+
+Wybierz „**Importuj**”, aby dodać połączenia z Windows App lub plików `.rdp`. Pliki możesz też przeciągnąć na formularz. Przed zapisaniem sprawdź adresy i konta. Winvela pomija hasła oraz profile RemoteApp i RD Gateway. Jeśli eksport z Windows App jest niedostępny, użyj plików `.rdp`.
+
+## Praca z kilkoma pulpitami
+
+Kliknij pływający przycisk, aby wyświetlić pasek narzędzi. Przeciągnij przycisk, aby go przesunąć. Ikona paska bocznego otwiera listę sesji i połączeń. Kliknij „**Ukryj**” lub przypnij pasek, aby zarezerwować dla niego miejsce nad pulpitem.
+
+Włącz „**Otwieraj w osobnym oknie**”, aby przy kolejnych połączeniach przywracać rozmiar i położenie okna tego komputera. Aktywną sesję możesz przenosić między oknami bez ponownego łączenia. Po zamknięciu osobnego okna połączenie zostaje na liście sesji. Aby je zakończyć, kliknij „**Rozłącz**”. Zamknięcie aplikacji Winvela kończy wszystkie połączenia.
+
+| Skrót | Działanie |
+| --- | --- |
+| ⌘1 | Powrót do widoku „**Połączenia**” |
+| ⌘F | Wysłanie Ctrl+F do aktywnej sesji Windows lub wyszukanie komputera na liście połączeń |
+| ⌘, | Zmiana języka lub ustawień wspólnego schowka we wszystkich oknach |
+| ⌘⇧B | Przypięcie lub odpięcie paska sesji |
+| ⌃⌘F | Włączenie lub wyłączenie trybu pełnoekranowego |
+
+Przyciski **Win** i **Ctrl Alt Del** wysyłają odpowiednie skróty do systemu Windows. Tryb „**Tekst**” wysyła znaki zgodnie z układem klawiatury Maca. Wybierz „**Klawisze**” w aplikacjach, które wymagają fizycznych naciśnięć klawiszy i układu Windows.
+
+## Ekran i sieć
+
+Opcja „**Dopasuj do okna**” zgłasza serwerowi dostępne wymiary w pikselach z uwzględnieniem skalowania Retina. Podczas zmiany wielkości okna Winvela skaluje obraz, po czym żąda nowej rozdzielczości, jeśli serwer obsługuje Display Control. Przy stałej rozdzielczości lub braku tej funkcji obraz zachowuje proporcje i mogą pojawić się marginesy.
+
+Ustawienie „**Skala Windows**” niezależnie reguluje rozmiar tekstu i elementów sterujących. Przykładowo 150% odpowiada 144 DPI. Zapisz profil i połącz się ponownie.
+
+W trybie „**Automatycznie (TCP + UDP)**” Winvela prosi o UDP obok TCP. Pasek pokazuje uzgodnione protokoły. Zasady serwera lub warunki sieciowe mogą ograniczyć połączenie do TCP. Dla porównania wybierz „**Tylko TCP**”, połącz się ponownie i powtórz tę samą czynność przy tej samej rozdzielczości. RTT mierzy czas przesyłania danych do serwera i z powrotem. Na opóźnienie między naciśnięciem klawisza a wyświetleniem kolejnej klatki wpływają też inne czynniki.
+
+## Kopiowanie tekstu, obrazów i plików
+
+Opcja „**Wspólny schowek**” jest domyślnie włączona. Użyj **⌘,**, aby ją wyłączyć lub sprawdzić stan kanału aktywnej sesji. Zdalny komputer może zezwalać na tekst i blokować pliki.
+
+- **Z Maca do Windows** — Skopiuj dane na Macu, wybierz miejsce docelowe w sesji i naciśnij **⌘V** lub **Ctrl+V**. Pliki skopiuj w Finderze i wklej do folderu w Eksploratorze plików.
+- **Z Windows na Maca** — Skopiuj dane w aktywnej sesji i wklej na Macu skrótem **⌘V**. W przypadku plików i folderów wybierz **Kopiuj** w Eksploratorze lub naciśnij **Ctrl+C**. Przed wklejeniem w Finderze poczekaj na komunikat „**Pliki gotowe**”. Wcześniej w schowku może być poprzedni element. Jeśli menu kontekstowe nie uruchomi przesyłania, spróbuj **Ctrl+C**.
+
+Wskaźnik pokazuje szybkość i szacowany czas do końca. Przełączenie sesji, otwarcie ustawień, wyłączenie współdzielenia schowka lub skopiowanie innej rzeczy może anulować pobieranie. Zostaw miejsce na pliki tymczasowe i kopię docelową. Pliki od 4 GiB wymagają obsługi po stronie serwera. Ścieżka względna może mieć do 259 jednostek kodowych UTF-16. Dowiązania symboliczne, pliki specjalne i powtarzające się ścieżki nie są obsługiwane.
+
+## Dźwięk i mikrofon
+
+Początkowo wszystkie trzy przełączniki są wyłączone. Włącz odtwarzanie lub mikrofon w profilu komputera i połącz się ponownie. Mikrofon wymaga też zgody w macOS.
+
+Aby zmieniać te ustawienia bez ponownego łączenia, przed połączeniem włącz „**Steruj dźwiękiem i mikrofonem w sesji**”. Oba kanały zostaną uzgodnione podczas logowania. Windows może nadal przesyłać dane audio po wyciszeniu dźwięku. Aby uniknąć tego ruchu, pozostaw wyłączone odtwarzanie i sterowanie w trakcie sesji.
+
+## Uaktualnianie Winvela
+
+Gdy Winvela jest uruchomiona, raz dziennie sprawdza dostępność stabilnych wersji w serwisie GitHub. W oknie „**Ustawienia**” (⌘,) wyłącz „**Automatyczne sprawdzanie**”, aby wyłączyć sprawdzanie w tle. W dowolnej chwili możesz wybrać **Winvela** → **Sprawdź uaktualnienia…**
+
+Automatyczny monit pojawia się po powrocie do widoku „**Połączenia**”, gdy nie ma otwartych sesji ani niezapisanych zmian profilu. Jeśli autor dodał opis wersji, można go przewijać w oknie uaktualnienia i przeczytać w języku oryginału.
+
+Wybierz „**Później**”, aby odłożyć uaktualnienie, lub „**Zainstaluj przy zamykaniu**”, aby pobrać i sprawdzić nową wersję. Poczekaj na komunikat o gotowości. Aby anulować przygotowane uaktualnienie, otwórz jego pozycję w menu Winvela i wybierz „**Anuluj uaktualnienie**”.
+
+Zakończ sesje i zamknij aplikację w zwykły sposób. Nowa wersja otworzy się przy następnym uruchomieniu. W razie problemów sprawdź, czy Winvela znajduje się w folderze Aplikacje i czy masz uprawnienia do zapisu. Własna kompilacja wymaga uaktualnienia podpisanego tą samą tożsamością.
+
+## Dane lokalne
+
+Profile, nazwy kont, ustawienia i odciski certyfikatów znajdują się w `~/Library/Application Support/Winvela/`. Położenie okien jest zapisywane w domenie preferencji `local.winvela.rdp`. Wbudowana usługa Winvela Access zapisuje hasła w pęku kluczy macOS. Monit pęku kluczy dotyczy lokalnych danych logowania. Weryfikacja certyfikatu dotyczy tożsamości zdalnego komputera.
