@@ -29,7 +29,7 @@ bundle="$app/Contents"
 mkdir -p "$bundle"/{Resources,MacOS}
 cp scripts/Info.plist "$bundle/"
 plutil -lint "$bundle/Info.plist"
-bash scripts/swift.sh release
+bash scripts/swift.sh release "$ROOT"
 cp "$ROOT/winvela-release" "$bundle/MacOS/Winvela"
 strip -x "$bundle/MacOS/Winvela"
 xcrun swiftc scripts/Icon.swift -o "$ROOT/icon-tool"

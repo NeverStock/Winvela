@@ -14,7 +14,7 @@ download https://github.com/openssl/openssl/releases/download/openssl-3.5.10/ope
 wait "$pid"
 cd ../src/openssl-3.5.10
 # Keep runtime defaults independent of the checkout and its temporary files.
-./Configure darwin64-arm64-cc --prefix=/Library/Winvela --openssldir=/etc/ssl no-shared no-tests no-apps no-module no-engine no-docs > "$ROOT/ssl.log" 2>&1
+./Configure "darwin64-${1:-arm64}-cc" --prefix=/Library/Winvela --openssldir=/etc/ssl no-shared no-tests no-apps no-module no-engine no-docs > "$ROOT/ssl.log" 2>&1
 make -j10 install_sw DESTDIR="$ROOT/ssl-stage" >> "$ROOT/ssl.log" 2>&1
 ditto "$ROOT/ssl-stage/Library/Winvela" "$ROOT/prefix"
 touch "$ROOT/prefix/.ssl-portable-3.5.10"

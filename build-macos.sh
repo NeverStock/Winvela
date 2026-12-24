@@ -2,8 +2,14 @@
 # From the project root, run bash build-macos.sh [check|test|preview].
 set -euo pipefail
 cd "$(dirname "$0")"
-[[ "$(uname -m)" == arm64 && "$(uname -s)" == Darwin ]] || { echo "Requires macOS on arm64"; exit 1; }
 mode="${1:-build}"
+host=$(uname -m)
+[[ "$(uname -s)" == Darwin ]] || { echo "Requires macOS"; exit 1; }
+if [[ "$host" != arm64 ]]; then
+  [[ "$host" == x86_64 && "$mode" == check && "$(sysctl -in sysctl.proc_translated)" != 1 ]] || {
+    echo "Use native arm64 for app builds. Intel Macs support check only."; exit 1;
+  }
+fi
 case "$mode" in
   check) python3 scripts/check-repository.py ;;
   build|test|preview) ;;
@@ -20,11 +26,15 @@ export CARGO_BUILD_JOBS=8 CARGO_TARGET_DIR="$ROOT/cargo-target" WINVELA_PREFIX="
 (
   cd .build
   if [[ ! -x tools/rust/bin/rustc || ! -x tools/py/bin/cmake ]]; then bash tools.sh; fi
-  if [[ ! -f prefix/.ssl-portable-3.5.10 || ! -f prefix/lib/libssl.a || ! -d src/freerdp-3.35.0 ]]; then bash deps.sh; fi
+  if [[ ! -f prefix/.ssl-portable-3.5.10 || ! -f prefix/lib/libssl.a || ! -d src/freerdp-3.35.0 ]]; then bash deps.sh "$host"; fi
   bash rdplib.sh
 )
 export DYLD_LIBRARY_PATH="$ROOT/tools/rust/lib"
-bash scripts/package.sh "$mode"
+if [[ "$host" == x86_64 ]]; then
+  bash scripts/cross-check.sh
+else
+  bash scripts/package.sh "$mode"
+fi
 if [[ "$mode" != build ]]; then
   xcrun swiftc -swift-version 5 mac/UpdateFeed.swift scripts/test-updates.swift -o "$ROOT/test-updates"
   "$ROOT/test-updates"
