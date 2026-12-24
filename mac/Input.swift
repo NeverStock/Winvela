@@ -76,6 +76,11 @@ extension Canvas{
     }
     @objc func copy(_ sender:Any?){if enabled {clipboard.beginCopy(self);chord([29,46])}}
     @objc func cut(_ sender:Any?){if enabled {clipboard.beginCopy(self);chord([29,45])}}
+    func findInSession(){
+        guard enabled else{return}
+        clipboard.cancelPaste(self)
+        chord([29,33]) // Ctrl+F
+    }
     @objc override func selectAll(_ sender:Any?){if enabled {chord([29,30])}}
     @objc func undo(_ sender:Any?){if enabled {chord([29,44])}}
     func pointer(_ event:NSEvent,_ mask:UInt32=0,_ down:Bool=false){

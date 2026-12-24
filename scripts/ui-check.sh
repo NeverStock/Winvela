@@ -15,3 +15,7 @@ trap 'kill "$pid" 2>/dev/null || true' EXIT
 sleep 1
 kill -0 "$pid"
 "$ROOT/winvela-preview"
+# One press in the main window and one in a detached desktop.
+for state in down up; do
+    test "$(grep -Fc "verified Ctrl+F $state" ui-server.log)" -eq 2
+done

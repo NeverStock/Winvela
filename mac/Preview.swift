@@ -65,6 +65,20 @@ extension Application {
         }
         check(m.current?.state=="active" && area.canvas.texture != nil,"Metal frame "+label)
     }
+    func pressFind(_ window:NSWindow){
+        let key=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:.command,
+            timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:window.windowNumber,
+            context:nil,characters:"f",charactersIgnoringModifiers:"f",isARepeat:false,keyCode:3)!
+        check(NSApp.mainMenu?.performKeyEquivalent(with:key)==true,"Cmd+F handled by the menu")
+    }
+    func checkRemoteFind(_ desktop:Workspace){
+        let canvas=desktop.canvas, id=canvas.id, window=desktop.view.window!
+        pressFind(window)
+        pulse(force:true)
+        check(m.session(id)?.state=="active","Cmd+F keeps the RDP connection alive")
+        check(inputWindow===window && inputCanvas===canvas && canvas.id==id && canvas.keys.isEmpty &&
+              window.contentViewController===desktop,"Cmd+F keeps focus on the same desktop, separate=\(desktop.separate)")
+    }
     @discardableResult
     func openPreferences(_ origin:NSWindow)->SettingsWindow {
         let key=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:.command,
@@ -330,6 +344,8 @@ extension Application {
         area.canvas.keys.insert(30)
         showSession(a)
         check(area.canvas.keys.isEmpty && inputCanvas===first.desktop.canvas && windows.count==1,"focus existing window and release held keys")
+        checkRemoteFind(first.desktop)
+        check(m.active==b,"Cmd+F in a separate window leaves the main desktop in place")
         let edit=NSApp.mainMenu?.items.first{$0.submenu?.title==L("edit")}?.submenu
         let paste=edit?.items.first{$0.action == #selector(Canvas.paste(_:))}
         check(paste?.target as? Canvas === first.desktop.canvas,"clipboard menu follows focus")
@@ -586,6 +602,9 @@ extension Application {
             return nil
         }
         check(searchField(split.view)?.placeholderString==L("search"),"search placeholder follows language")
+        pressFind(win)
+        check(searchField(split.view)?.currentEditor() != nil,"Cmd+F focuses the saved PC search in Connections")
+        win.makeFirstResponder(nil)
         await snapshot("language-de")
         applyLanguage("ru")
     }
@@ -670,6 +689,7 @@ extension Application {
             await delay()
             await loopback("Рабочий компьютер",true)
             await delay(0.85)
+            checkRemoteFind(area)
             await testClipboard()
             await testFileClipboard()
             if #available(macOS 26.0,*) {

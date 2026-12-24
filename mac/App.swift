@@ -259,7 +259,12 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
     }
     @objc func jump(_ item:NSMenuItem){showSession(UInt64(item.tag))}
     @objc func search(){
-        library()
+        // A detached desktop can own the keyboard while the manager shows another PC.
+        if let desktop=inputWindow?.contentViewController as? Workspace {
+            desktop.canvas.findInSession()
+            return
+        }
+        guard inputWindow===win, win.contentViewController===split else{return}
         if split.splitViewItems[0].isCollapsed{split.splitViewItems[0].isCollapsed=false}
         func find(_ v:NSView)->NSSearchField?{
             if let field=v as? NSSearchField{return field}
@@ -272,6 +277,11 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
 
 extension Application:NSMenuItemValidation{
     func validateMenuItem(_ item:NSMenuItem)->Bool{
+        if item.action == #selector(search) {
+            let desktop=inputWindow?.contentViewController as? Workspace
+            item.title=desktop == nil ? L("findPC"):L("search")+" (Ctrl+F)"
+            return desktop?.canvas.enabled ?? (inputWindow===win && win.contentViewController===split)
+        }
         if item.action == #selector(moveCurrentSession) {
             let desktop=inputWindow?.contentViewController as? Workspace
             item.title=desktop?.separate==true ? L("moveIn"):L("moveOut")

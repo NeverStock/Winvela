@@ -5,8 +5,8 @@
   <key>CFBundleName</key><string>Winvela</string>
   <key>CFBundleDisplayName</key><string>Winvela</string>
   <key>CFBundleIdentifier</key><string>local.winvela.rdp</string>
-  <key>CFBundleVersion</key><string>28</string>
-  <key>CFBundleShortVersionString</key><string>0.21.2</string>
+  <key>CFBundleVersion</key><string>29</string>
+  <key>CFBundleShortVersionString</key><string>0.21.3</string>
   <key>CFBundleExecutable</key><string>Winvela</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>Winvela.icns</string>

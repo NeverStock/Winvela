@@ -129,6 +129,15 @@ if 'clip_test.h' not in s:
  assert 'clip_test_start(context)' in s
  src.write_text(s)
 
+# Confirm that the focused Mac window sent the shortcut across RDP.
+if 'verified Ctrl+F' not in s:
+ i=s.index('WINPR_ASSERT(tcontext);',s.index('static BOOL tf_peer_keyboard_event('))+len('WINPR_ASSERT(tcontext);')
+ s=s[:i]+r'''
+    if (tcontext->testClip && tcontext->ctrlHeld && code == RDP_SCANCODE_KEY_F)
+        fprintf(stderr, "verified Ctrl+F %s\n", (flags & KBD_FLAGS_RELEASE) ? "up" : "down");
+'''+s[i:]
+ src.write_text(s)
+
 # A real pair of RDP mouse button releases drives the test context menu.
 header=h.read_text()
 if "BOOL clipboardMenu;" not in header:

@@ -18,7 +18,7 @@ Turn on **Open in a separate window** to restore a PC's window size and position
 | Shortcut | Action |
 | --- | --- |
 | ⌘1 | Return to Connections |
-| ⌘F | Search saved PCs in Connections |
+| ⌘F | Send Ctrl+F to the focused Windows session, or search saved PCs in Connections |
 | ⌘, | Change the language or shared clipboard setting for all windows |
 | ⌘⇧B | Pin or unpin the session toolbar |
 | ⌃⌘F | Toggle full screen |
