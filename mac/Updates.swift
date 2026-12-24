@@ -17,7 +17,7 @@ final class Updates {
     init(app: Application) {
         self.app = app
         #if PREVIEW
-        current = "0.22.0"
+        current = "0.22.1"
         defaults = UserDefaults(suiteName: WindowMemory.suite)!
         #else
         current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -99,10 +99,10 @@ final class Updates {
         let alert = NSAlert()
         alert.messageText = L("updateAvailable", release.version)
         alert.informativeText = L("updateOffer", current)
+        if !release.notes.isEmpty { alert.accessoryView = UpdateNotesView(release.notes) }
         // A Return key already in flight must not accept a background offer.
         alert.addButton(withTitle: L("updateInstall")).keyEquivalent = ""
         alert.addButton(withTitle: L("updateLater")).keyEquivalent = "\u{1b}"
-        alert.addButton(withTitle: L("updateNotes"))
         return alert
     }
     private func offer(_ release: WinvelaRelease, in window: NSWindow) {
@@ -111,13 +111,7 @@ final class Updates {
         alert.beginSheetModal(for: window) { [weak self] action in
             guard let self else { return }
             self.presenting = false
-            switch action {
-            case .alertFirstButtonReturn: self.prepare(release, in: window)
-            case .alertThirdButtonReturn:
-                NSWorkspace.shared.open(release.page)
-                self.offer(release, in: window)
-            default: break
-            }
+            if action == .alertFirstButtonReturn { self.prepare(release, in: window) }
         }
     }
 

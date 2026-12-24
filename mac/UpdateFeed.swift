@@ -1,6 +1,6 @@
 import Foundation
 
-// Public GitHub release metadata only. Profile data and credentials never enter this client.
+// Public GitHub release data only. Profile data and credentials never enter this client.
 struct WinvelaRelease: Sendable {
     struct Version: Comparable, Sendable {
         private let parts: [UInt32]
@@ -16,6 +16,7 @@ struct WinvelaRelease: Sendable {
     private struct Response: Decodable {
         let tag_name: String
         let prerelease, draft: Bool
+        let body: String?
         let assets: [Asset]
     }
     private struct Asset: Decodable {
@@ -27,9 +28,9 @@ struct WinvelaRelease: Sendable {
     let version: String
     let size: Int
     let digest: String
+    let notes: [Note]
     static let api = URL(string: "https://api.github.com/repos/NeverStock/Winvela/releases/latest")!
     static let releases = "https://github.com/NeverStock/Winvela/releases"
-    var page: URL { URL(string: "\(Self.releases)/tag/v\(version)")! }
     var download: URL { Self.imageURL(version) }
 
     private static func imageURL(_ version: String) -> URL {
@@ -53,7 +54,63 @@ struct WinvelaRelease: Sendable {
               hash.dropFirst(7).allSatisfy({ $0.isASCII && $0.isHexDigit }) else {
             throw URLError(.badServerResponse)
         }
-        return Self(version: text, size: image.size, digest: String(hash.dropFirst(7)).lowercased())
+        return Self(version: text, size: image.size, digest: String(hash.dropFirst(7)).lowercased(),
+                    notes: changes(in: release.body))
+    }
+
+    struct Note: Sendable {
+        struct Span: Sendable {
+            let text: String
+            let bold: Bool
+            let code: Bool
+        }
+        let spans: [Span]
+        let isHeading: Bool
+        let isItem: Bool
+    }
+
+    // The published page also has a download banner, installation steps and a checksum.
+    // Prefer the changelog sections, with plain Markdown as a fallback for short releases.
+    static func changes(in body: String?) -> [Note] {
+        guard let body, !body.isEmpty,
+              let document = try? AttributedString(markdown: body, options: .init(
+                allowsExtendedAttributes: false, failurePolicy: .returnPartiallyParsedIfPossible))
+        else { return [] }
+        var notes = [Note]()
+        var foundChanges = false, skipping = false
+        for (intent, range) in document.runs[\.presentationIntent] {
+            let block = document[range]
+            let parts = intent?.components ?? []
+            let heading = parts.contains { if case .header = $0.kind { return true }; return false }
+            let item = parts.contains { if case .listItem = $0.kind { return true }; return false }
+            if heading {
+                let title = String(block.characters).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                skipping = ["install", "how to install", "download", "dmg sha", "sha-256",
+                            "checksums", "установка", "скачать"].contains(where: title.hasPrefix)
+                let primary = ["new in ", "fixed in ", "highlights", "what's new", "what’s new",
+                               "what's changed", "what’s changed", "changelog", "что нового"].contains(where: title.hasPrefix)
+                if primary && !foundChanges {
+                    notes.removeAll()
+                    foundChanges = true
+                    continue
+                }
+            }
+            guard !skipping else { continue }
+            // Drop link-only footers, images and raw HTML. No remote content is loaded.
+            var spans = [Note.Span]()
+            var visible = false
+            for run in block.runs {
+                let style = run.inlinePresentationIntent ?? []
+                guard run.imageURL == nil, !style.contains(.blockHTML), !style.contains(.inlineHTML) else { continue }
+                let text = String(block[run.range].characters)
+                if (run.link == nil || item) && text.contains(where: { !$0.isWhitespace && $0 != "|" }) {
+                    visible = true
+                }
+                spans.append(.init(text: text, bold: style.contains(.stronglyEmphasized), code: style.contains(.code)))
+            }
+            if visible { notes.append(Note(spans: spans, isHeading: heading, isItem: item)) }
+        }
+        return notes
     }
 
     static func latest(current: String) async throws -> Self? {

@@ -52,7 +52,9 @@ To switch either direction without reconnecting, enable **Control audio during t
 
 Winvela checks GitHub for a new stable release once a day while the app is running. Turn off **Automatic update checks** in **Settings** (⌘,) to disable background checks. **Winvela → Check for Updates…** works at any time.
 
-Automatic prompts wait until you return to Connections with no open sessions or unsaved profile edits. Choose **Release Notes** to read the changes on GitHub, **Later** to dismiss the offer, or **Install on Quit** to download and verify the new version. Wait for the ready message. To cancel a prepared update, open its entry in the Winvela menu and select **Cancel Update**.
+Automatic prompts wait until you return to Connections with no open sessions or unsaved profile edits. If the release includes notes, you can read and scroll through them in the update window. The text appears in the language used by the release author.
+
+Choose **Later** to dismiss the offer or **Install on Quit** to download and verify the new version. Wait for the ready message. To cancel a prepared update, open its entry in the Winvela menu and select **Cancel Update**.
 
 Finish your sessions and quit Winvela normally. The new version takes effect the next time you open the app. If an update fails, check that Winvela is in Applications and that you can write to it. A build signed with your own certificate requires an update signed with that same identity.
 

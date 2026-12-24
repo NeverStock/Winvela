@@ -16,6 +16,34 @@ struct UpdateFeedTests {
         }
         let offered = try release()
         precondition(offered?.version == "0.22.10" && offered?.digest == hash && offered?.download.absoluteString == url)
+        precondition(offered?.notes.isEmpty == true)
+        for empty: Any in [NSNull(), " \r\n", "## Install\nSetup\n## DMG SHA-256\nabcd"] {
+            let noNotes = try release(["body":empty])
+            precondition(noNotes?.notes.isEmpty == true)
+        }
+        let body = """
+        [Download](https://example.com)
+        Requires macOS 14.
+
+        ## New in 0.22.10
+        - Press **⌘F** to find text.
+        - Read [details](https://example.com) in `Winvela`.
+        - ![External image](https://example.com/image)
+
+        ### Fixes
+        Окна сеансов
+
+        ## Install or upgrade
+        Setup
+        ## DMG SHA-256
+        abcd
+        """
+        let notes = try release(["body":body.replacingOccurrences(of:"\n",with:"\r\n")])!.notes
+        precondition(notes.map { $0.spans.map(\.text).joined() } ==
+                     ["Press ⌘F to find text.", "Read details in Winvela.", "Fixes", "Окна сеансов"])
+        precondition(notes[0].isItem && notes[0].spans[1].bold && notes[1].spans.contains(where: \.code) && notes[2].isHeading)
+        precondition(WinvelaRelease.changes(in:"Simple release notes.").count == 1)
+        precondition(WinvelaRelease.changes(in:"## Install\nA\n## Highlights\n- B\n\n[Guide](https://example.com)").count == 1)
         for current in ["0.22.10", "0.23.0", "1.0.0"] {
             let skipped = try release(current: current)
             precondition(skipped == nil)
@@ -38,6 +66,6 @@ struct UpdateFeedTests {
             changed[key] = value
             rejects(["assets":[changed]])
         }
-        print("Verified release ordering, channels, tags, download origin, architecture and digest")
+        print("Verified inline notes, release ordering, channels, tags, download origin, architecture and digest")
     }
 }

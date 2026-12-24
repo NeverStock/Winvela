@@ -586,12 +586,15 @@ extension Application {
         m.tell("error.auth\nTEST_ERROR (0x1234)",true,source:"test.example")
         for (id,_) in Language.supported {
             pickLanguage(id,in:prefs)
-            let release=WinvelaRelease(version:"1.0.0",size:1,digest:"")
+            let release=WinvelaRelease(version:"1.0.0",size:1,digest:"",
+                                       notes:WinvelaRelease.changes(in:"- **Ctrl+F** in Windows"))
             let offer=updates.offerAlert(release)
+            let notes=offer.accessoryView as? UpdateNotesView
             check(NSApp.mainMenu?.items.first?.submenu?.items.contains{$0.title==L("updateCheck")}==true &&
                   prefs.updateSwitch.accessibilityLabel()==L("updateAuto") &&
                   offer.messageText.contains(release.version) &&
-                  offer.buttons.map{$0.title}==[L("updateInstall"),L("updateLater"),L("updateNotes")],
+                  notes?.title.stringValue==L("updateNotes") && notes?.text.string.contains("Ctrl+F in Windows")==true &&
+                  offer.buttons.map{$0.title}==[L("updateInstall"),L("updateLater")],
                   "update menu, switch and offer in "+id)
             check(prefs.title==L("settings") && prefs.language.selectedItem?.representedObject as? String == id &&
                   NSApp.mainMenu?.items.first?.submenu?.items.contains{$0.title==L("settings")+"…"}==true &&
@@ -602,6 +605,24 @@ extension Application {
                   bar.items.first{$0.itemIdentifier == .create}?.label==L("newPC"),"localized manager "+id)
         }
         m.tell("")
+        let empty=WinvelaRelease(version:"1.0.0",size:1,digest:"",notes:[])
+        check(updates.offerAlert(empty).accessoryView==nil,"no empty release notes panel")
+        let long=WinvelaRelease(version:"1.0.0",size:1,digest:"",
+                 notes:WinvelaRelease.changes(in:String(repeating:"- Read [details](https://example.com) in Winvela\n",count:60)))
+        let longOffer=updates.offerAlert(long)
+        longOffer.layout()
+        longOffer.window.orderFront(nil)
+        await delay(0.3)
+        let list=longOffer.accessoryView as! UpdateNotesView
+        check(list.text.frame.height > list.scroll.contentSize.height && list.scroll.hasVerticalScroller &&
+              list.scroll.contentView.bounds.minY==0 && !list.text.isEditable &&
+              list.text.isSelectable && !list.text.string.contains("https://") &&
+              list.text.textStorage?.attribute(.link,at:7,effectiveRange:nil)==nil,
+              "long notes open at the top without active links")
+        list.text.scrollToEndOfDocument(nil)
+        await delay(0.3)
+        check(list.scroll.contentView.bounds.minY>0,"scroll to the end of release notes")
+        longOffer.window.orderOut(nil)
         pickLanguage("de",in:prefs)
         prefs.appearance=NSAppearance(named:.darkAqua)
         await delay(0.25)

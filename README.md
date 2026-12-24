@@ -28,7 +28,7 @@
 - **Shared clipboard.** Copy text, images, files and folders in both directions. Track file transfer speed and time remaining.
 - **Per-PC audio.** Sound and microphone input start off. Opt into live controls if you want to switch them during a session.
 - **Saved connections.** Group PCs in folders, import direct connections from Windows App or `.rdp` files, and optionally save passwords in macOS Keychain.
-- **Updates.** Winvela checks for stable releases on GitHub daily. Approve a download to install it when you quit, or disable automatic checks in Settings.
+- **Updates.** Winvela checks for stable releases on GitHub daily. Read the changes in the update window and approve a download to install it when you quit. You can disable automatic checks in Settings.
 
 ## Get started
 
