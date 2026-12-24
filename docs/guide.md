@@ -48,6 +48,14 @@ All three audio switches start off. Enable playback or microphone input in the P
 
 To switch either direction without reconnecting, enable **Control audio during the session** before connecting. This negotiates both channels up front. Windows can still send playback data while muted. Leave live controls and playback off to avoid requesting that traffic.
 
+## Update Winvela
+
+Winvela checks GitHub for a new stable release once a day while the app is running. Turn off **Automatic update checks** in **Settings** (⌘,) to disable background checks. **Winvela → Check for Updates…** works at any time.
+
+Automatic prompts wait until you return to Connections with no open sessions or unsaved profile edits. Choose **Release Notes** to read the changes on GitHub, **Later** to dismiss the offer, or **Install on Quit** to download and verify the new version. Wait for the ready message. To cancel a prepared update, open its entry in the Winvela menu and select **Cancel Update**.
+
+Finish your sessions and quit Winvela normally. The new version takes effect the next time you open the app. If an update fails, check that Winvela is in Applications and that you can write to it. A build signed with your own certificate requires an update signed with that same identity.
+
 ## Local data
 
 Profiles, account names, settings and certificate fingerprints live in `~/Library/Application Support/Winvela/`. Window placement uses the `local.winvela.rdp` preferences domain. Saved passwords use macOS Keychain through the embedded Winvela Access service. A Keychain access prompt concerns local credentials. A remote certificate prompt concerns the identity of a Windows PC.

@@ -12,6 +12,8 @@ Include the affected Winvela version or commit, macOS version, expected behavior
 - Verify a remote certificate fingerprint through a trusted channel before remembering or replacing it. A saved fingerprint applies to the host and port across profiles.
 - Shared Clipboard starts enabled. Turn it off in Settings before working with a session that should not share clipboard content. File transfers can leave temporary files on the Mac.
 - Audio and microphone redirection are opt-in per PC. Enabling live audio controls negotiates both channels during connection.
+- Automatic update checks use the public GitHub Releases API without an account, cookies or RDP data. GitHub receives standard network request information. You can disable these checks in Settings.
+- Downloads require confirmation. Winvela checks the disk image size and SHA-256 digest against GitHub metadata. It also checks the app and Winvela Access against the signing requirements of the installed copies before replacing the app on quit. This does not grant administrator privileges or provide Apple notarization.
 
 ## Building contributions
 

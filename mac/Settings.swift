@@ -9,6 +9,9 @@ final class SettingsWindow: NSWindow {
     private var lastDenied = false
     let language = NSPopUpButton(frame: .zero, pullsDown: false)
     let sharing = NSSwitch()
+    let updateSwitch = NSSwitch()
+    private let updateLabel = NSTextField(labelWithString: "")
+    private let updateHint = NSTextField(wrappingLabelWithString: "")
     let channel = NSTextField(labelWithString: "")
     private let languageLabel = NSTextField(labelWithString: "")
     private let shareLabel = NSTextField(labelWithString: "")
@@ -30,11 +33,15 @@ final class SettingsWindow: NSWindow {
         language.widthAnchor.constraint(equalToConstant: 204).isActive = true
         sharing.target = self
         sharing.action = #selector(changeSharing)
-        for text in [hint,channel] {
+        updateSwitch.target = self
+        updateSwitch.action = #selector(changeUpdates)
+        for text in [hint,channel,updateHint] {
             text.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
             text.textColor = .secondaryLabelColor
         }
         hint.preferredMaxLayoutWidth = 320
+        updateHint.preferredMaxLayoutWidth = 320
+        updateHint.setContentCompressionResistancePriority(.required, for: .vertical)
         hint.setContentCompressionResistancePriority(.required, for: .vertical)
         channel.lineBreakMode = .byTruncatingMiddle
         channel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -50,6 +57,7 @@ final class SettingsWindow: NSWindow {
         ])
         addRow("globe", labels: [languageLabel], control: language)
         addRow("doc.on.clipboard", labels: [shareLabel,hint,channel], control: sharing)
+        addRow("arrow.triangle.2.circlepath", labels: [updateLabel,updateHint], control: updateSwitch)
         localize()
         center()
     }
@@ -106,6 +114,11 @@ final class SettingsWindow: NSWindow {
         sharing.setAccessibilityLabel(shareLabel.stringValue)
         hint.stringValue = L("clipboardHint")
         sharing.setAccessibilityHelp(hint.stringValue)
+        updateSwitch.state = app.updates.automatic ? .on : .off
+        updateLabel.stringValue = L("updateAuto")
+        updateHint.stringValue = L("updateHint")
+        updateSwitch.setAccessibilityLabel(updateLabel.stringValue)
+        updateSwitch.setAccessibilityHelp(updateHint.stringValue)
         refresh(force: true)
     }
 
@@ -160,6 +173,9 @@ final class SettingsWindow: NSWindow {
         if let canvas = app.inputCanvas { app.m.clipboard.sync(canvas, force: true) }
         lastDenied = false
         refresh()
+    }
+    @objc private func changeUpdates() {
+        app.updates.automatic = updateSwitch.state == .on
     }
     override func cancelOperation(_ sender: Any?) { performClose(sender) }
 }

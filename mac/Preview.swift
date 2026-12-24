@@ -563,6 +563,13 @@ extension Application {
         check(options==["auto"]+Language.supported.map{$0.0},"all 16 languages and system default in Settings")
         let app=NSApp.mainMenu!.items.first!.submenu!
         let edit=NSApp.mainMenu!.items.first{$0.submenu?.title==L("edit")}!.submenu!
+        check(updates.automatic && prefs.updateSwitch.state == .on,"daily updates enabled by default")
+        prefs.updateSwitch.state = .off
+        _=prefs.updateSwitch.sendAction(prefs.updateSwitch.action,to:prefs.updateSwitch.target)
+        check(!Updates(app:self).automatic && updates.canCheck,"update opt-out persists and manual checks remain available")
+        prefs.updateSwitch.state = .on
+        _=prefs.updateSwitch.sendAction(prefs.updateSwitch.action,to:prefs.updateSwitch.target)
+        check(updates.automatic,"restore update preference")
         check(!app.items.contains{$0.submenu?.title==L("language")} &&
               !edit.items.contains{$0.title==L("clipboard")} && edit.items.contains{$0.title==L("typePaste")},
               "old preference items removed, paste action preserved")
@@ -579,6 +586,13 @@ extension Application {
         m.tell("error.auth\nTEST_ERROR (0x1234)",true,source:"test.example")
         for (id,_) in Language.supported {
             pickLanguage(id,in:prefs)
+            let release=WinvelaRelease(version:"1.0.0",size:1,digest:"")
+            let offer=updates.offerAlert(release)
+            check(NSApp.mainMenu?.items.first?.submenu?.items.contains{$0.title==L("updateCheck")}==true &&
+                  prefs.updateSwitch.accessibilityLabel()==L("updateAuto") &&
+                  offer.messageText.contains(release.version) &&
+                  offer.buttons.map{$0.title}==[L("updateInstall"),L("updateLater"),L("updateNotes")],
+                  "update menu, switch and offer in "+id)
             check(prefs.title==L("settings") && prefs.language.selectedItem?.representedObject as? String == id &&
                   NSApp.mainMenu?.items.first?.submenu?.items.contains{$0.title==L("settings")+"…"}==true &&
                   win.title==L("connections") && win.title != "connections" &&

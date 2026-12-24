@@ -33,6 +33,7 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
     private var liveItem:NSToolbarItem?
     private var observer:Any?
     var settingsWindow: SettingsWindow?
+    lazy var updates = Updates(app:self)
     private var clipboardCommands=[NSMenuItem]()
     func routeClipboard(to canvas:Canvas?){
         // Let AppKit use its normal responder chain in the profile editor.
@@ -94,6 +95,7 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
         #else
         NSApp.activate(ignoringOtherApps:true)
         if CommandLine.arguments.contains("--review-windows-app"){m.load(nil)}
+        updates.start()
         #endif
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ app:NSApplication)->Bool {true}
@@ -108,6 +110,7 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
         tick?.invalidate()
         if let observer {NSEvent.removeMonitor(observer)}
         _=m.call(["op":"shutdown"])
+        updates.onQuit()
     }
     @objc func library(){
         if m.active != nil {displayLibrary()}
@@ -258,6 +261,7 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
         panel.beginSheetModal(for:win){[weak self] result in if result == .OK {self?.m.load(panel.urls.map(\.path))}}
     }
     @objc func jump(_ item:NSMenuItem){showSession(UInt64(item.tag))}
+    @objc func checkUpdates(){updates.check(manual:true)}
     @objc func search(){
         // A detached desktop can own the keyboard while the manager shows another PC.
         if let desktop=inputWindow?.contentViewController as? Workspace {
@@ -277,6 +281,10 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
 
 extension Application:NSMenuItemValidation{
     func validateMenuItem(_ item:NSMenuItem)->Bool{
+        if item.action == #selector(checkUpdates) {
+            item.title=updates.menuTitle
+            return updates.canCheck && inputWindow?.attachedSheet == nil
+        }
         if item.action == #selector(search) {
             let desktop=inputWindow?.contentViewController as? Workspace
             item.title=desktop == nil ? L("findPC"):L("search")+" (Ctrl+F)"
@@ -355,6 +363,7 @@ extension Application:NSMenuItemValidation{
         }
         let app=top("Winvela")
         add(app,L("about"),#selector(NSApplication.orderFrontStandardAboutPanel(_:)),target:NSApp)
+        add(app,updates.menuTitle,#selector(checkUpdates))
         app.addItem(.separator())
         add(app,L("settings")+"…",#selector(showSettings),",").keyEquivalentModifierMask = .command
         app.addItem(.separator())

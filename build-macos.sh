@@ -26,6 +26,8 @@ export CARGO_BUILD_JOBS=8 CARGO_TARGET_DIR="$ROOT/cargo-target" WINVELA_PREFIX="
 export DYLD_LIBRARY_PATH="$ROOT/tools/rust/lib"
 bash scripts/package.sh "$mode"
 if [[ "$mode" != build ]]; then
+  xcrun swiftc -swift-version 5 mac/UpdateFeed.swift scripts/test-updates.swift -o "$ROOT/test-updates"
+  "$ROOT/test-updates"
   (cd .build && bash prepare-test.sh)
   WINVELA_TEST_NLA=1 SERVER_UDP=--udp bash scripts/test.sh
   for kind in mouse keyboard unicode_keyboard;do grep -q "verified $kind" "$ROOT/test/server.log";done

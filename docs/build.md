@@ -47,6 +47,8 @@ The build leaves `/Applications/Winvela.app` in place. The signed build uses the
 
 ### Updating an existing installation
 
+The in-app updater expects a stable GitHub release tagged `vMAJOR.MINOR.PATCH` with an uploaded `Winvela-MAJOR.MINOR.PATCH-macOS-arm64.dmg` and a GitHub-provided SHA-256 asset digest. The disk image must contain `Winvela.app` at its root. Sign both the client and its XPC service consistently. A change of signing identity requires a manual transition. The regular test suite checks version ordering and release metadata using offline fixtures.
+
 Use the same installation method for updates. A GitHub build and a build made with your own certificate have different signing identities. The local signing script will stop if it finds a copy in Applications signed with another certificate.
 
 Keep the installed app in place during the build. The signing script checks the installed identity and reuses the signed XPC service when its source digest matches. This preserves the helper's identity across ordinary updates. If the identity differs, investigate before replacing the app. A new certificate with the same name has a different fingerprint.
