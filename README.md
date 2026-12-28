@@ -47,7 +47,7 @@ Winvela requires an **Apple silicon Mac running macOS 14 or later**. Winvela run
 
 ## User guides
 
-Choose your interface language for instructions on connections, keyboard shortcuts, display settings, clipboard transfers, audio, updates and local data.
+Each Winvela 0.26.0 guide covers RDP, VNC, SSH, SFTP, Windows Remote Assistance, keyboard shortcuts and session settings. Follow **MCP + Codex** at the top of any guide for setup, permission prompts, two test requests and all 14 tools.
 
 [Deutsch](docs/guides/de.md) | [English](docs/guide.md) | [Español](docs/guides/es.md) | [Français](docs/guides/fr.md) | [Italiano](docs/guides/it.md) | [Polski](docs/guides/pl.md) | [Português](docs/guides/pt.md) | [Türkçe](docs/guides/tr.md)
 

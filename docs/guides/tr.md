@@ -1,6 +1,8 @@
 # Winvela Kullanım Kılavuzu
 
-[Tüm diller](../../README.md#user-guides)
+**Winvela 0.26.0** | macOS 14+ | Apple silicon
+
+[Tüm diller](../../README.md#user-guides) | [RDP](#bir-bilgisayara-bağlanma) | [VNC](#vnc) | [SSH / SFTP](#ssh-ve-sftp) | [Uzaktan Yardım](#uzaktan-yardım) | [MCP + Codex](#winvela-mcp)
 
 ## Bir bilgisayara bağlanma
 
@@ -18,6 +20,8 @@
 `.msrcIncident` (v2) — Davet parolasını girin. Winvela dosyayı bu Mac’te denetler. Bilgisayara bağlanmaz veya parolayı kaydetmez.
 
 **Görüntüleme iste** (SHA-2) — Deneysel. Güvenilir bir ağda veya VPN’de tek bir adres seçin. Windows kullanıcısı izin verdiğinde ekran görünür. **Kontrol iste** düğmesine tıklayın ve Windows kullanıcısının ayrıca onay vermesini bekleyin. Yalnızca görüntüleme moduna dönmek için **Esc** tuşuna basın.
+
+Windows kullanıcısı denetimi reddeder veya geri alırsa ekranı izlemeye devam edebilirsiniz. 60 saniye içinde yanıt gelmezse tekrar istemek için yeniden bağlanın. Oturumu sonlandırmak için pencereyi kapatın. Uzaktan Yardım pano, dosya, ses ve mikrofon paylaşımını desteklemez.
 
 ## VNC
 
@@ -46,16 +50,6 @@ Doğrudan VNC bağlantısı oturumu şifrelemez. Güvenilir bir ağ veya VPN ve 
 
 Her iki yönde boş klasörler dahil tüm alt klasörler aktarılır. Sembolik bağlantıları ve özel dosyaları seçiminizden çıkarın. Aynı adları taşıyan öğelerin bulunmadığı bir hedef seçin. Winvela mevcut verilerin üzerine yazmaz. Aktarım hızını ve kalan süreyi izleyebilir veya aktarımı iptal edebilirsiniz.
 
-## Winvela MCP
-
-**⌘,** → **Yapay zekâ aracıları** → **MCP…**
-
-Yerel aracıların görebileceği bağlantıları seçin. Liste erişimini, her bağlantıyı ve denetimi ayrı ayrı onaylayın. Winvela açık kalsın.
-
-MCP’yi açın ve yapılandırmayı istemcinize kopyalayın. Aracı komut çalıştırabilir ve ekran içeriğini hizmet sağlayıcısına gönderebilir. Bağlantıyı kesmeden denetimi geri almak için **Durdur** düğmesine basın. İzin 5 dakika işlem yapılmadığında veya toplam 15 dakika sonra sona erer.
-
-[Winvela MCP (EN)](../mcp.md)
-
 ## Birden fazla masaüstüyle çalışma
 
 Araç çubuğunu açmak için yüzen düğmeye tıklayın. Düğmeyi sürükleyerek taşıyabilirsiniz. Kenar çubuğu simgesi oturumları ve bağlantıları listeler. Çubuğu kapatmak için **Gizle** düğmesine tıklayın veya masaüstünün üzerinde yer ayırmak için çubuğu sabitleyin.
@@ -64,10 +58,17 @@ Araç çubuğunu açmak için yüzen düğmeye tıklayın. Düğmeyi sürükleye
 
 | Kısayol | İşlev |
 | --- | --- |
+| ⌘N | Yeni Bilgisayar |
+| ⌘⇧N | Yeni Klasör |
+| ⌘O | .rdp Dosyalarını İçe Aktar |
+| ⌘S | Kaydet |
 | ⌘1 | **Bağlantılar** ekranına dön |
-| ⌘F | Etkin Windows oturumuna Ctrl+F gönder veya bağlantı listesinde kayıtlı bilgisayarları ara |
-| ⌘, | Tüm pencereler için dili veya paylaşılan pano ayarını değiştir |
-| ⌘⇧B | Oturum araç çubuğunu sabitle veya serbest bırak |
+| ⌘F | SSH terminalinde veya kayıtlı bilgisayarlarda ara. RDP ve VNC oturumuna Ctrl+F gönder |
+| ⌘, | Dil, pano, güncelleme ve MCP ayarlarını aç |
+| ⌘⇧B | RDP ve VNC çubuğunu sabitle veya gizle. SSH ve SFTP çubuğunu göster veya gizle |
+| ⌘↑ | SFTP — Üst Klasör |
+| ⌘↓ / ↩ | SFTP listesinde seçili klasörü aç veya indirmeyi başlat |
+| ⌘R | SFTP listesini yenile |
 | ⌃⌘F | Tam ekrana geç veya tam ekrandan çık |
 
 Araç çubuğundaki **Win** ve **Ctrl Alt Del** düğmeleri ilgili kısayolları Windows’a gönderir. **Metin** modu karakterleri Mac klavye düzenine göre gönderir. Fiziksel tuşlara ve Windows klavye düzenine ihtiyaç duyan uygulamalarda **Tuşlar** modunu seçin.
@@ -94,6 +95,80 @@ Gösterge aktarım hızını ve tahmini kalan süreyi gösterir. Oturumu değiş
 Başlangıçta üç ses seçeneği de kapalıdır. Bilgisayar profilinde ses çalmayı veya mikrofonu açın ve yeniden bağlanın. Mikrofon için macOS izni de gerekir.
 
 Yeniden bağlanmadan değişiklik yapmak için bağlantıdan önce **Oturumda sesi ve mikrofonu yönet** seçeneğini açın. Girişte her iki kanal da hazırlanır. Sesi kapatsanız bile Windows ses verisi göndermeye devam edebilir. Bu trafiği önlemek için oturum içi ses denetimlerini ve ses çalmayı kapalı bırakın.
+
+## Winvela MCP
+
+Winvela’nın yerel MCP sunucusu varsayılan olarak kapalıdır. Uzak bilgisayara ek yazılım kurmanız gerekmez. Winvela’yı Codex ile aynı Mac’te açık tutun.
+
+**Ayarlar** (⌘,) → **Yapay zekâ aracıları** → **MCP…**
+
+Önce MCP’yi açın. Ardından yalnızca paylaşmak istediğiniz kayıtlı profilleri seçin. İlk deneme için tek bir test bilgisayarı yeterlidir.
+
+> Aracı, uzak kullanıcının yetkileriyle komut çalıştırabilir. Ekran görüntüleri, terminal çıktısı ve dosya adları yapay zekâ sağlayıcısına iletilebilir. Gizli belgeleri kapatın. Parolaları yalnızca Winvela’ya girin.
+
+### Codex kurulumu
+
+Tek bir yöntem seçin. Winvela’da **Codex** → **Kopyala** yolunu izleyin. Bloğu `~/.codex/config.toml` dosyasına ekleyin veya mevcut bölümü yinelemeden güncelleyin. Örnekte Winvela, Uygulamalar klasöründedir.
+
+```toml
+[mcp_servers.winvela]
+command = "/Applications/Winvela.app/Contents/MacOS/Winvela"
+args = ["--mcp"]
+```
+
+Codex CLI yüklüyse dosyayı düzenlemek yerine Terminal’de ilk komutu çalıştırabilirsiniz. İkinci komut her iki yöntemi de denetler. Uygulamayı taşıdıysanız yolu düzeltin.
+
+```sh
+codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
+codex mcp get winvela
+```
+
+Codex istemcisini yeniden başlatın ve sunucuları `/mcp` ile kontrol edin. Diğer MCP istemcileri için Winvela’daki **JSON** yapılandırmasını kopyalayın. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+
+### İlk deneme ve izinler
+
+> Paylaşılan Winvela profillerimi ve etkin oturumlarımı göster. Bağlantı kurma ve denetim isteme.
+
+Yalnızca sizin başlattığınız istekleri onaylayın. Winvela’da 55 saniye içinde **İzin ver** düğmesine tıklayın. İstemci adı doğrulanmaz. Birden çok sohbet aynı işlemi ve liste erişimini paylaşabilir.
+
+Her yeni bağlantı onay gerektirir ve bilgisayardaki çalışmayı kesintiye uğratabilir. Sunucunun kimliğini Winvela’da doğrulayın. Görünür tek bir oturum için ayrıca denetim izni verin. İzin geçerliyken Winvela her eylemde tekrar sormaz.
+
+Sonraki deneme için bir RDP test oturumunda boş bir belge açın ve pencereyi görünür tutun. Birden fazla oturum açıksa istediğiniz oturumun adını belirtin.
+
+> Test RDP oturumumun denetimini iste. Etkin pencereyi açıkla ve hiçbir şey yazmadan veya tıklamadan denetimi hemen bırak.
+
+RDP panosu üzerinden dosya aktarımının bitmesini bekleyin. Denetim sırasında eşzamanlama duraklar. Uzaktan Yardım için açık oturumu seçin ve Windows kullanıcısından ayrıca denetim izni alın.
+
+**Durdur** düğmesi oturumu kapatmadan denetimi sonlandırır. Gönderilmiş komutları geri almaz. İzin 5 dakika işlem yapılmadığında veya toplam 15 dakika sonra sona erer. Liste erişimini de kaldırmak için MCP’yi kapatın.
+
+### 14 MCP aracı
+
+Önce iki listeleme aracından birini çağırın. Bağlantı için `profileId`, oturum işlemleri için `sessionId` kullanın. Son sekiz araç denetim izni gerektirir.
+
+| Araç | Protokol | İşlev |
+| --- | --- | --- |
+| `winvela_list_connections` | RDP, VNC, SSH, SFTP | Paylaşılan profilleri ve protokolleri listeler |
+| `winvela_list_sessions` | Tümü | Oturumları ve durumlarını gösterir |
+| `winvela_session_stats` | Tümü | Mevcut aktarım, gecikme ve ekran bilgilerini okur |
+| `winvela_request_connection` | RDP, VNC, SSH, SFTP | Kayıtlı profille bağlantı ister |
+| `winvela_request_control` | Tümü | Geçici denetim ister |
+| `winvela_release_control` | Tümü | Bağlantıyı kesmeden denetimi bırakır |
+| `winvela_screenshot` | RDP, VNC, Uzaktan Yardım | Yalnızca uzak masaüstünü yakalar, uzun kenar en fazla 1600 piksel |
+| `winvela_mouse` | RDP, VNC, Uzaktan Yardım | Son görüntünün `frameId` değeri ve koordinatlarıyla işaretçiyi hareket ettirir, tıklar, sürükler veya kaydırır |
+| `winvela_type_text` | RDP, VNC, Uzaktan Yardım, SSH | Masaüstünde veya SSH oturumunda metin yazar |
+| `winvela_key` | RDP, VNC, Uzaktan Yardım, SSH | Enter dahil bir tuş veya kısayol gönderir |
+| `winvela_terminal` | SSH | Görünür SSH satırlarını okur |
+| `winvela_sftp_list` | SFTP | Sayfa başına en fazla 100 uzak öğe gösterir |
+| `winvela_sftp_open` | SFTP | Uzak klasörü açar |
+| `winvela_sftp_transfer` | SFTP | Yükleme veya indirme ister. Yerel dosyaları veya hedefi Mac’te siz seçersiniz |
+
+### Sorun giderme
+
+Araçlar görünmüyorsa yolu kontrol edin ve güncellemeden sonra Codex’i yeniden başlatın. Bilgisayar eksikse kayıtlı profili ve seçimi kontrol edin. Giriş için oturum penceresini geri yükleyin ve yerel iletişim kutularını kapatın. Süresi dolan istekleri yineleyin.
+
+Codex kaydını kaldırmak için `codex mcp remove winvela` komutunu çalıştırın.
+
+[Teknik başvuru (EN)](../mcp.md)
 
 ## Winvela’yı güncelleme
 

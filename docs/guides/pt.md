@@ -1,6 +1,8 @@
 # Guia do usuário do Winvela
 
-[Todos os idiomas](../../README.md#user-guides)
+**Winvela 0.26.0** | macOS 14+ | Apple silicon
+
+[Todos os idiomas](../../README.md#user-guides) | [RDP](#conectar-a-um-pc) | [VNC](#vnc) | [SSH / SFTP](#ssh-e-sftp) | [Assistência remota](#assistência-remota) | [MCP + Codex](#winvela-mcp)
 
 ## Conectar a um PC
 
@@ -18,6 +20,8 @@ Use **Importar** para selecionar conexões do Windows App ou arquivos `.rdp`. Vo
 `.msrcIncident` (v2) — Digite a senha do convite. O Winvela verifica o arquivo neste Mac sem se conectar ao PC nem salvar a senha.
 
 **Solicitar visualização** (SHA-2) — Recurso experimental. Escolha um endereço em uma rede confiável ou VPN. A tela aparecerá após a aprovação do usuário do Windows. Clique em **Solicitar controle** e aguarde uma autorização separada do usuário do Windows. Pressione **Esc** para voltar ao modo de visualização.
+
+Se o usuário do Windows recusar ou revogar o controle, você poderá continuar vendo a tela. Se não houver resposta em 60 segundos, reconecte-se para tentar de novo. Feche a janela para encerrar. A assistência remota não compartilha área de transferência, arquivos, áudio ou microfone.
 
 ## VNC
 
@@ -46,16 +50,6 @@ Em **SFTP**, clique duas vezes em uma pasta para abri-la ou pressione **⌘↑**
 
 Nos dois sentidos, a transferência inclui todas as subpastas, mesmo as vazias. Exclua links simbólicos e arquivos especiais da seleção. Escolha um destino sem itens com os mesmos nomes. O Winvela não substitui dados existentes. Você pode acompanhar a velocidade e o tempo restante ou cancelar a transferência.
 
-## Winvela MCP
-
-**⌘,** → **Agentes de IA** → **MCP…**
-
-Escolha as conexões visíveis aos agentes locais. Autorize a lista, cada conexão e o controle separadamente. Mantenha o Winvela aberto.
-
-Ative o MCP e copie a configuração para o cliente. O agente pode executar comandos e enviar o conteúdo da tela ao provedor do serviço. Clique em **Parar** para retomar o controle sem se desconectar. A permissão expira após 5 minutos de inatividade ou 15 minutos no total.
-
-[Winvela MCP (EN)](../mcp.md)
-
 ## Trabalhar com várias áreas de trabalho
 
 Clique no botão flutuante para exibir a barra de ferramentas. Arraste o botão para reposicioná-lo. O ícone da barra lateral mostra as sessões e conexões. Clique em **Ocultar** ou fixe a barra para reservar espaço acima da área de trabalho.
@@ -64,10 +58,17 @@ Ative **Abrir em janela separada** para restaurar o tamanho e a posição da jan
 
 | Atalho | Ação |
 | --- | --- |
+| ⌘N | Novo computador |
+| ⌘⇧N | Nova pasta |
+| ⌘O | Importar arquivos .rdp |
+| ⌘S | Salvar |
 | ⌘1 | Voltar a **Conexões** |
-| ⌘F | Enviar Ctrl+F à sessão ativa do Windows ou buscar PCs salvos em **Conexões** |
-| ⌘, | Alterar o idioma ou a área de transferência compartilhada para todas as janelas |
-| ⌘⇧B | Fixar ou desafixar a barra da sessão |
+| ⌘F | Buscar no terminal SSH ou entre os PCs salvos. Em RDP e VNC, enviar Ctrl+F |
+| ⌘, | Abrir os ajustes de idioma, área de transferência, atualizações e MCP |
+| ⌘⇧B | Fixar ou ocultar a barra em RDP e VNC. Mostrar ou ocultar a barra em SSH e SFTP |
+| ⌘↑ | SFTP — Pasta superior |
+| ⌘↓ / ↩ | Na lista SFTP, abrir a pasta selecionada ou iniciar o download |
+| ⌘R | Atualizar a lista SFTP |
 | ⌃⌘F | Entrar ou sair da tela cheia |
 
 Use **Win** e **Ctrl Alt Del** na barra para enviar esses comandos ao Windows. **Texto** envia caracteres com o layout do teclado do Mac. Escolha **Teclas** para apps que usam as teclas físicas e o layout do Windows.
@@ -94,6 +95,80 @@ O indicador mostra a velocidade e o tempo restante estimado. Trocar de sessão, 
 Os três controles de áudio começam desativados. Ative a reprodução ou o microfone no perfil do PC e reconecte-se. O microfone também exige permissão do macOS.
 
 Para alterar essas opções sem se reconectar, ative **Controlar som e microfone na sessão** antes de iniciar a sessão. Os dois canais serão negociados ao entrar. O Windows pode continuar enviando dados de áudio mesmo com o som silenciado. Para evitar esse tráfego, deixe desativados o controle durante a sessão e a reprodução.
+
+## Winvela MCP
+
+O servidor MCP local do Winvela vem desativado. Não é preciso instalar nada no computador remoto. Mantenha o Winvela aberto no mesmo Mac que executa o Codex.
+
+**Ajustes** (⌘,) → **Agentes de IA** → **MCP…**
+
+Primeiro ative o MCP. Depois marque apenas os perfis salvos que deseja compartilhar. Comece com um PC de teste.
+
+> O agente pode executar comandos com as permissões do usuário remoto. O provedor de IA pode receber capturas de tela, saídas do terminal e nomes de arquivos. Feche documentos confidenciais. Digite senhas apenas no Winvela.
+
+### Configurar o Codex
+
+Escolha um método. No Winvela, clique em **Codex** → **Copiar**. Adicione o bloco a `~/.codex/config.toml` ou atualize a seção existente sem duplicá-la. O exemplo considera o Winvela instalado em Aplicativos.
+
+```toml
+[mcp_servers.winvela]
+command = "/Applications/Winvela.app/Contents/MacOS/Winvela"
+args = ["--mcp"]
+```
+
+Se você tiver a CLI do Codex, poderá executar o primeiro comando no Terminal em vez de editar o arquivo. O segundo verifica os dois métodos. Ajuste o caminho se tiver movido o app.
+
+```sh
+codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
+codex mcp get winvela
+```
+
+Reinicie o cliente do Codex e confira os servidores com `/mcp`. Para outros clientes MCP, copie a configuração **JSON** do Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+
+### Primeiro teste e permissões
+
+> Mostre os perfis compartilhados e as sessões ativas do Winvela. Não se conecte nem solicite o controle.
+
+Confirme apenas as solicitações que você iniciou. Clique em **Permitir** no Winvela em até 55 segundos. O nome do cliente não é verificado. Várias conversas podem compartilhar o mesmo processo e o acesso à lista.
+
+Cada nova conexão exige confirmação e pode interromper quem estiver usando o PC. Verifique a identidade do servidor no Winvela. Autorize o controle separadamente para uma sessão visível por vez. O Winvela não pede confirmação para cada ação durante esse período.
+
+Para o próximo teste, abra um documento em branco em uma sessão RDP de teste e mantenha a janela visível. Se houver várias sessões, indique o nome da que deseja usar.
+
+> Solicite o controle da minha sessão RDP de teste. Descreva a janela ativa e devolva o controle imediatamente, sem digitar nem clicar.
+
+Aguarde o fim das transferências pela área de transferência RDP. A sincronização fica pausada durante o controle. Para assistência remota, selecione a sessão aberta e obtenha a autorização de controle do usuário do Windows em separado.
+
+**Parar** encerra o controle e mantém a sessão aberta. Os comandos já enviados não são desfeitos. A permissão expira após 5 minutos de inatividade ou 15 minutos no total. Desative o MCP para revogar também o acesso à lista.
+
+### 14 ferramentas MCP
+
+Comece com uma das duas ferramentas de listagem. Use `profileId` para conectar e `sessionId` para ações na sessão. As últimas oito ferramentas exigem controle.
+
+| Ferramenta | Protocolo | Função |
+| --- | --- | --- |
+| `winvela_list_connections` | RDP, VNC, SSH, SFTP | Listar perfis compartilhados e protocolos |
+| `winvela_list_sessions` | Todos | Listar sessões e seus estados |
+| `winvela_session_stats` | Todos | Consultar dados disponíveis de transporte, latência e tela |
+| `winvela_request_connection` | RDP, VNC, SSH, SFTP | Solicitar conexão com um perfil salvo |
+| `winvela_request_control` | Todos | Solicitar controle temporário |
+| `winvela_release_control` | Todos | Devolver o controle sem desconectar |
+| `winvela_screenshot` | RDP, VNC, Assistência remota | Capturar só a área de trabalho remota, até 1600 pixels no lado maior |
+| `winvela_mouse` | RDP, VNC, Assistência remota | Mover o ponteiro, clicar, arrastar ou rolar com `frameId` e as coordenadas da última captura |
+| `winvela_type_text` | RDP, VNC, Assistência remota, SSH | Digitar texto na área de trabalho ou no SSH |
+| `winvela_key` | RDP, VNC, Assistência remota, SSH | Enviar uma tecla ou um atalho, inclusive Enter |
+| `winvela_terminal` | SSH | Ler as linhas visíveis do SSH |
+| `winvela_sftp_list` | SFTP | Listar até 100 itens remotos por página |
+| `winvela_sftp_open` | SFTP | Abrir uma pasta remota |
+| `winvela_sftp_transfer` | SFTP | Solicitar envio ou download. Você escolhe os arquivos locais ou o destino no Mac |
+
+### Solução de problemas
+
+Se faltarem ferramentas, verifique o caminho e reinicie o Codex após atualizar o Winvela. Se faltar um PC, confira o perfil salvo e a seleção. Para enviar comandos, restaure a janela da sessão e feche os diálogos locais. Repita solicitações expiradas.
+
+Para remover a entrada do Codex, execute `codex mcp remove winvela`.
+
+[Referência técnica (EN)](../mcp.md)
 
 ## Atualizar o Winvela
 

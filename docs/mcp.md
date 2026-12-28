@@ -2,6 +2,16 @@
 
 Winvela 0.26.0 includes an optional local Model Context Protocol (MCP) server. It runs inside the Mac app bundle. An agent can inspect selected connections and ask to operate one remote session at a time. Keep the Winvela app open. There is no additional software to install on the remote computer.
 
+## MCP and Codex in your language
+
+[Deutsch](https://github.com/NeverStock/Winvela/blob/main/docs/guides/de.md#winvela-mcp) | [English](https://github.com/NeverStock/Winvela/blob/main/docs/guide.md#winvela-mcp) | [Español](https://github.com/NeverStock/Winvela/blob/main/docs/guides/es.md#winvela-mcp) | [Français](https://github.com/NeverStock/Winvela/blob/main/docs/guides/fr.md#winvela-mcp)
+
+[Italiano](https://github.com/NeverStock/Winvela/blob/main/docs/guides/it.md#winvela-mcp) | [Polski](https://github.com/NeverStock/Winvela/blob/main/docs/guides/pl.md#winvela-mcp) | [Português](https://github.com/NeverStock/Winvela/blob/main/docs/guides/pt.md#winvela-mcp) | [Türkçe](https://github.com/NeverStock/Winvela/blob/main/docs/guides/tr.md#winvela-mcp)
+
+[Русский](https://github.com/NeverStock/Winvela/blob/main/docs/guides/ru.md#winvela-mcp) | [Українська](https://github.com/NeverStock/Winvela/blob/main/docs/guides/uk.md#winvela-mcp) | [Հայերեն](https://github.com/NeverStock/Winvela/blob/main/docs/guides/hy.md#winvela-mcp) | [हिन्दी](https://github.com/NeverStock/Winvela/blob/main/docs/guides/hi.md#winvela-mcp)
+
+[简体中文](https://github.com/NeverStock/Winvela/blob/main/docs/guides/zh-Hans.md#winvela-mcp) | [繁體中文](https://github.com/NeverStock/Winvela/blob/main/docs/guides/zh-Hant.md#winvela-mcp) | [日本語](https://github.com/NeverStock/Winvela/blob/main/docs/guides/ja.md#winvela-mcp) | [한국어](https://github.com/NeverStock/Winvela/blob/main/docs/guides/ko.md#winvela-mcp)
+
 ## Set up the connector
 
 1. Open **Winvela → Settings** (⌘,). Under **AI Agents**, click **MCP…**. Turn on MCP and check only the connections you want to share. Both MCP and sharing start off.
@@ -10,7 +20,9 @@ Winvela 0.26.0 includes an optional local Model Context Protocol (MCP) server. I
 4. Pick a session. For a disconnected PC, approve a new connection first. Enter any missing credentials and check server identity in Winvela. Connecting may interrupt someone working on that PC.
 5. Review the session named in the control prompt. Once approved, the agent can operate it without a prompt for each action. Keep the session visible. Use the floating **Stop** button to take back control.
 
-Example for an app installed in Applications, in Codex TOML format
+### Codex
+
+Choose one registration method. For manual setup, merge the snippet from Winvela into `~/.codex/config.toml`. Update an existing `[mcp_servers.winvela]` section in place. The example assumes Winvela is in Applications.
 
 ```toml
 [mcp_servers.winvela]
@@ -18,7 +30,18 @@ command = "/Applications/Winvela.app/Contents/MacOS/Winvela"
 args = ["--mcp"]
 ```
 
-For clients that use an `mcpServers` object
+Alternatively, run the first command below in Terminal with Codex CLI installed. The second checks registration for either method. Adjust the path if you moved Winvela.
+
+```sh
+codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
+codex mcp get winvela
+```
+
+Restart your local Codex client and check `/mcp` for `winvela`. Checking registration alone does not test access to your profiles. Try the list request below. Use `codex mcp remove winvela` to remove this registration. To revoke access in Winvela itself, switch off MCP in Settings.
+
+### Other clients
+
+For clients that use an `mcpServers` object, merge the Winvela entry into your existing configuration.
 
 ```json
 {
@@ -30,6 +53,8 @@ For clients that use an `mcpServers` object
   }
 }
 ```
+
+## Verify the connection
 
 For a first test, try asking “List the shared Winvela sessions, report their connection status and stop there.” To test screen access, open a blank document on a test PC, then ask “Request control of my test session, describe the visible window and release control without typing or clicking.”
 
@@ -46,7 +71,7 @@ For a first test, try asking “List the shared Winvela sessions, report their c
 
 ## Tool reference
 
-Call a list tool first. Use returned IDs verbatim. Every tool below the connection request takes a `sessionId`. The last eight also require active control.
+Start with `winvela_list_connections` or `winvela_list_sessions`. Use `profileId` for `winvela_request_connection` and `sessionId` for session statistics, control and interaction. Pass IDs exactly as returned. The last eight tools require active control.
 
 | Tool | Input and result |
 | --- | --- |
