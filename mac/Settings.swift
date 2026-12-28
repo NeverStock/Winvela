@@ -1,3 +1,4 @@
+import SwiftUI
 import AppKit
 
 // One non-modal settings window shared by the library and every desktop.
@@ -9,6 +10,8 @@ final class SettingsWindow: NSWindow {
     private var lastDenied = false
     let language = NSPopUpButton(frame: .zero, pullsDown: false)
     let sharing = NSSwitch()
+    private let vpnLabel = NSTextField(labelWithString: "")
+    private let vpnButton = NSButton(title: "VPN…",target:nil,action:nil)
     private let agentLabel = NSTextField(labelWithString: "")
     private let agentButton = NSButton(title: "MCP…", target: nil, action: nil)
     let updateSwitch = NSSwitch()
@@ -60,6 +63,10 @@ final class SettingsWindow: NSWindow {
         addRow("globe", labels: [languageLabel], control: language)
         addRow("doc.on.clipboard", labels: [shareLabel,hint,channel], control: sharing)
         addRow("arrow.triangle.2.circlepath", labels: [updateLabel,updateHint], control: updateSwitch)
+        vpnButton.target = self
+        vpnButton.action = #selector(vpnSettings)
+        vpnButton.bezelStyle = .rounded
+        addRow("lock.shield", labels:[vpnLabel], control:vpnButton)
         agentButton.target = self
         agentButton.action = #selector(agentSettings)
         agentButton.bezelStyle = .rounded
@@ -106,6 +113,8 @@ final class SettingsWindow: NSWindow {
 
     func localize() {
         title = L("settings")
+        vpnLabel.stringValue=L("vpnProfiles")
+        vpnButton.setAccessibilityLabel(L("vpnProfiles"))
         agentLabel.stringValue=L("mcpTitle")
         agentButton.setAccessibilityLabel(L("mcpTitle")+" MCP")
         languageLabel.stringValue = L("language")
@@ -172,6 +181,17 @@ final class SettingsWindow: NSWindow {
         }
     }
 
+    @objc func vpnSettings(){
+        guard attachedSheet==nil else{return}
+        let sheet=NSWindow(contentRect:NSRect(x:0,y:0,width:520,height:420),
+                           styleMask:[.titled],backing:.buffered,defer:false)
+        sheet.isReleasedWhenClosed=false
+        sheet.title=L("vpnProfiles")
+        sheet.contentView=NSHostingView(rootView:VPNManager(model:app.m,assign:false) { [weak self,weak sheet] in
+            if let sheet {self?.endSheet(sheet)}
+        })
+        beginSheet(sheet)
+    }
     @objc func agentSettings() {
         guard attachedSheet==nil else {return}
         presentAgentSettings(app)

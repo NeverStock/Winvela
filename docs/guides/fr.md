@@ -1,8 +1,8 @@
 # Guide d’utilisation de Winvela
 
-**Winvela 0.26.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.0** | macOS 14+ | Apple silicon
 
-[Toutes les langues](../../README.md#user-guides) | [RDP](#se-connecter-à-un-pc) | [VNC](#vnc) | [SSH / SFTP](#ssh-et-sftp) | [Assistance à distance](#assistance-à-distance) | [MCP + Codex](#winvela-mcp)
+[Toutes les langues](../../README.md#user-guides) | [RDP](#se-connecter-à-un-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-et-sftp) | [Assistance à distance](#assistance-à-distance) | [MCP + Codex](#winvela-mcp)
 
 ## Se connecter à un PC
 
@@ -12,6 +12,18 @@
 4. « **Se connecter une fois** » laisse l’empreinte enregistrée intacte. « **Mémoriser et se connecter** » enregistre l’empreinte vérifiée pour tous les profils utilisant le même hôte et le même port. Si elle change, vérifiez la nouvelle avant de l’accepter. Pour supprimer une empreinte, faites un clic droit sur le PC et choisissez « **Oublier le certificat** ».
 
 Utilisez « **Importer** » pour sélectionner des connexions de Windows App ou des fichiers `.rdp`. Vous pouvez aussi faire glisser les fichiers sur le formulaire. Vérifiez les adresses et les comptes avant d’enregistrer. Winvela ignore les mots de passe et les profils RemoteApp et RD Gateway. Si l’exportation depuis Windows App est indisponible, utilisez des fichiers `.rdp`.
+
+## VPN
+
+**Réglages** (⌘,) → **Profils VPN** → **VPN…** → **Importer…**
+
+Importez un fichier `.conf` de confiance pour WireGuard ou AmneziaWG, ou `.ovpn` pour OpenVPN. Winvela le conserve dans le trousseau et l’utilise uniquement pour les connexions choisies.
+
+Pour OpenVPN, utilisez un profil avec certificats et clés intégrés. Si le profil contient `auth-user-pass`, saisissez vos identifiants VPN à l’importation.
+
+Nommez le profil, enregistrez-le et testez la connexion. Dans la fiche du PC, choisissez le VPN et appuyez sur **⌘S**. Le tunnel se ferme avec la dernière session.
+
+Utilisez l’adresse IP interne du PC ou un nom résolu par le DNS du VPN. `AllowedIPs` ne concerne que WireGuard et AmneziaWG. Si le VPN échoue, Winvela ne se connecte pas directement.
 
 ## Assistance à distance
 

@@ -1,8 +1,8 @@
 # Winvela verwenden
 
-**Winvela 0.26.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.0** | macOS 14+ | Apple silicon
 
-[Alle Sprachen](../../README.md#user-guides) | [RDP](#mit-einem-pc-verbinden) | [VNC](#vnc) | [SSH / SFTP](#ssh-und-sftp) | [Remoteunterstützung](#remoteunterstützung) | [MCP + Codex](#winvela-mcp)
+[Alle Sprachen](../../README.md#user-guides) | [RDP](#mit-einem-pc-verbinden) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-und-sftp) | [Remoteunterstützung](#remoteunterstützung) | [MCP + Codex](#winvela-mcp)
 
 ## Mit einem PC verbinden
 
@@ -12,6 +12,18 @@
 4. „**Einmal verbinden**“ lässt den gespeicherten Fingerabdruck unverändert. „**Merken und verbinden**“ speichert den geprüften Fingerabdruck für alle Profile mit demselben Host und Port. Prüfe bei einer Änderung den neuen Fingerabdruck vor dem Bestätigen. Zum Löschen klicke mit der rechten Maustaste auf den PC und wähle „**Zertifikat vergessen**“.
 
 Mit „**Importieren**“ übernimmst du Verbindungen aus Windows App oder aus `.rdp`-Dateien. Du kannst Dateien auch auf das Formular ziehen. Prüfe vor dem Sichern Adressen und Konten. Winvela übernimmt keine Passwörter und überspringt Profile für RemoteApp und RD Gateway. Ist der Export aus Windows App nicht verfügbar, verwende `.rdp`-Dateien.
+
+## VPN
+
+**Einstellungen** (⌘,) → **VPN-Profile** → **VPN…** → **Importieren…**
+
+Importiere eine vertrauenswürdige `.conf`-Datei für WireGuard oder AmneziaWG oder eine `.ovpn`-Datei für OpenVPN. Winvela speichert sie im Schlüsselbund und nutzt sie nur für ausgewählte Verbindungen.
+
+OpenVPN benötigt ein Profil mit eingebetteten Zertifikaten und Schlüsseln. Bei `auth-user-pass` gib beim Import deine VPN-Zugangsdaten ein.
+
+Benenne das Profil, speichere es und teste die Verbindung. Wähle das VPN beim PC aus und drücke **⌘S**. Der Tunnel wird mit der letzten Sitzung geschlossen.
+
+Verwende die interne IP-Adresse oder einen Namen, den das VPN per DNS auflöst. `AllowedIPs` gilt nur für WireGuard und AmneziaWG. Bei einem VPN-Ausfall verbindet sich Winvela nicht direkt.
 
 ## Remoteunterstützung
 

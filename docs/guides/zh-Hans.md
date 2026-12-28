@@ -1,8 +1,8 @@
 # Winvela 使用指南
 
-**Winvela 0.26.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.0** | macOS 14+ | Apple silicon
 
-[所有语言](../../README.md#user-guides) | [RDP](#连接到电脑) | [VNC](#vnc) | [SSH / SFTP](#ssh-和-sftp) | [远程协助](#远程协助) | [MCP + Codex](#winvela-mcp)
+[所有语言](../../README.md#user-guides) | [RDP](#连接到电脑) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-和-sftp) | [远程协助](#远程协助) | [MCP + Codex](#winvela-mcp)
 
 ## 连接到电脑
 
@@ -12,6 +12,18 @@
 4. 选择“**仅连接一次**”会保留原有指纹。“**记住并连接**”会为使用相同主机和端口的所有配置保存已核实的指纹。如果指纹有变，请核实新指纹后再接受。要删除已保存的指纹，请右键点按电脑，选择“**忘记证书**”。
 
 使用“**导入**”从 Windows App 或 `.rdp` 文件中选择连接。也可以将文件拖到表单上。保存前请核对地址和帐户。Winvela 会丢弃导入数据中的密码，跳过 RemoteApp 和 RD Gateway 配置。如果无法从 Windows App 导出，请使用 `.rdp` 文件。
+
+## VPN
+
+**设置** (⌘,) → **VPN 配置** → **VPN…** → **导入…**
+
+导入可信的 WireGuard 或 AmneziaWG `.conf` 文件，或 OpenVPN `.ovpn` 文件。Winvela 会将其存入钥匙串，仅用于所选连接。
+
+OpenVPN 配置文件应内嵌证书和密钥。如果包含 `auth-user-pass`，请在导入时输入 VPN 用户名和密码。
+
+为配置命名并保存，然后测试连接。在电脑设置中选择 VPN，按 **⌘S** 保存。最后一个会话关闭时，隧道也会关闭。
+
+请使用电脑的内部 IP 地址或 VPN 的 DNS 可以解析的名称。`AllowedIPs` 仅适用于 WireGuard 和 AmneziaWG。如果 VPN 不可用，Winvela 不会尝试直接连接。
 
 ## 远程协助
 

@@ -36,6 +36,7 @@ else
   bash scripts/package.sh "$mode"
 fi
 if [[ "$mode" != build ]]; then
+  bash scripts/vpn.sh test
   xcrun swiftc -swift-version 5 mac/UpdateFeed.swift scripts/test-updates.swift -o "$ROOT/test-updates"
   "$ROOT/test-updates"
   bash scripts/test-assistance.sh
@@ -43,6 +44,7 @@ if [[ "$mode" != build ]]; then
   bash scripts/test-assistance-peer.sh
   WINVELA_TEST_NLA=1 SERVER_UDP=--udp bash scripts/test.sh
   for kind in mouse keyboard unicode_keyboard;do grep -q "verified $kind" "$ROOT/test/server.log";done
+  bash scripts/test-vpn.sh
   WINVELA_TEST_NLA=1 SERVER_UDP='' bash scripts/test.sh
   WINVELA_TEST_NLA=1 WINVELA_NO_DISP=1 SERVER_UDP='' bash scripts/test.sh
   WINVELA_TEST_NLA=1 WINVELA_AUDIO_PROBE=1 SERVER_UDP="" bash scripts/test.sh

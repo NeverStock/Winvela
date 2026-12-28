@@ -56,6 +56,7 @@ extern "C" {
     ) -> i32;
     fn vk_audio_state(s: Handle) -> u32;
     fn vk_audio_set(s: Handle, bit: u32, on: i32) -> i32;
+    fn vk_vpn(s: Handle,tcp:i32,udp:i32)->i32;
     fn vk_connect(s: Handle) -> i32;
     fn vk_layout(s: Handle, w: u32, h: u32) -> i32;
     fn vk_tick(s: Handle) -> i32;
@@ -163,6 +164,7 @@ impl Surface {
     }
 }
 struct Shared {
+    vpn: Option<crate::vpn::Route>,
     host: String,
     port: u16,
     pin: Option<String>,
@@ -315,11 +317,12 @@ pub struct Session {
 impl Session {
     #[cfg(test)]
     pub fn start(gui: Context, p: Profile) -> Self {
-        Self::start_with_tunnel(gui, p, None)
+        Self::start_routed(gui,p,None,None)
     }
-    pub(crate) fn start_with_tunnel(gui: Context, p: Profile, tunnel: Option<Tunnel>) -> Self {
+    pub(crate) fn start_routed(gui: Context, p: Profile, tunnel: Option<Tunnel>, vpn: Option<Zeroizing<String>>) -> Self {
         let (tx, rx) = mpsc::channel();
         let shared = Arc::new(Shared {
+            vpn: vpn.as_ref().map(|_|crate::vpn::Route::default()),
             host: p.host.clone(),
             port: tunnel.as_ref().map_or(p.port, |ssh| ssh.port),
             pin: tunnel.as_ref().map(|ssh| ssh.pin.clone()).or_else(|| p.pin.clone()),
@@ -342,10 +345,16 @@ impl Session {
             .name(format!("{:?}", p.kind))
             .stack_size(8 * 1024 * 1024)
             .spawn(move || {
-                let result = match p.kind {
+                let udp = p.kind == Protocol::Rdp && p.udp;
+                let work = || match p.kind {
                     Protocol::Rdp => run_rdp(&s, p),
                     Protocol::Vnc => vnc::run(&s, p, tunnel),
                     Protocol::Ssh | Protocol::Sftp => ssh::run(&s, p),
+                };
+                let result = match (vpn,&s.vpn) {
+                    (None,None) => work(),
+                    (Some(raw),Some(route)) => route.run(raw,&s.host,s.port,udp,&s.stop,work),
+                    _ => Err("error.vpnConnect".into()),
                 };
                 if let Some(wake) = &s.io_wake { wake.interrupt(); }
                 let msg = result.err().unwrap_or_default();
@@ -452,6 +461,7 @@ impl Session {
     }
     pub fn stop(&self) {
         if !self.shared.stop.swap(true, AcqRel) {
+            if let Some(vpn)=&self.shared.vpn {vpn.cancel()}
             self.shared.clip.lock().unwrap().select(false);
             self.shared.wake(true)
         }
@@ -474,6 +484,8 @@ impl Drop for Session {
 fn run_rdp(shared: &Shared, p: Profile) -> Result<(), String> {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| unsafe { vk_init() });
+    use std::os::fd::AsRawFd;
+    let sockets=shared.vpn.as_ref().map(|route| route.take()).transpose()?;
     let (domain, user) = p.user.split_once('\\').unwrap_or(("", &p.user));
     let to_c = |s: &str| CString::new(s).map_err(|_| "error.character".to_owned());
     let (host, user, domain) = (to_c(&p.host)?, to_c(user)?, to_c(domain)?);
@@ -516,6 +528,11 @@ fn run_rdp(shared: &Shared, p: Profile) -> Result<(), String> {
             }
             if shared.stop.load(Acquire) {
                 return Ok(());
+            }
+            if let Some(io)=&sockets {
+                if vk_vpn(s,io.tcp.as_raw_fd(),io.udp.as_ref().map_or(-1,AsRawFd::as_raw_fd))==0 {
+                    return Err("error.vpnConnect".into());
+                }
             }
             if vk_connect(s) == 0 {
                 return Err(error(s));
@@ -672,13 +689,15 @@ mod tests {
                 (false, false, false, false, true),
             ]);
         }
+        let vpn=std::env::var_os("WINVELA_TEST_VPN_PATH");
         for (udp, reject, playback, microphone, live_audio) in cases {
-            let mut s = Session::start(
+            let raw=vpn.as_ref().map(|path|crate::library::vpn::fixture(path));
+            let mut s = Session::start_routed(
                 Context::default(),
                 Profile {
                     kind: Protocol::Rdp,
                     pin: None,
-                    host: "127.0.0.1".into(),
+                    host: if raw.is_some() {"pc.vpn.test".into()}else{"127.0.0.1".into()},
                     port: 33967,
                     user: "unit".into(),
                     private_key: None,
@@ -690,7 +709,7 @@ mod tests {
                     playback,
                     microphone,
                     udp,
-                },
+                }, None, raw,
             );
             let t = std::time::Instant::now();
             let mut saw_cert = false;

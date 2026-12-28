@@ -1,5 +1,15 @@
 use std::{env, path::PathBuf};
 fn main() {
+    let out = env::var("OUT_DIR").unwrap();
+    let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
+    let vpn = std::process::Command::new("bash")
+        .args(["scripts/vpn.sh", &arch, &out]).status().expect("Build the VPN library");
+    assert!(vpn.success(), "Failed to build VPN library");
+    println!("cargo:rerun-if-changed=vpn");
+    println!("cargo:rerun-if-changed=scripts/vpn.sh");
+    println!("cargo:rustc-link-search=native={out}");
+    println!("cargo:rustc-link-lib=static=wvpn");
+    println!("cargo:rustc-link-lib=framework=SystemConfiguration");
     let root =
         PathBuf::from(env::var_os("WINVELA_PREFIX").expect("Set WINVELA_PREFIX (see README)"));
     if env::var_os("CARGO_FEATURE_AUDIO_PROBE").is_some() {

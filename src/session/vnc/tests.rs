@@ -13,11 +13,13 @@ fn pair_via(tunnel: Option<super::super::Tunnel>) -> (Session, TcpStream) {
         let dir = std::path::PathBuf::from(std::env::var_os("WINVELA_TEST_SSH_ROOT").unwrap());
         std::fs::write(dir.parent().unwrap().join("vnc-port"), listener.local_addr().unwrap().port().to_string()).unwrap();
     }
-    let mut session = Session::start_with_tunnel(
+    let vpn=tunnel.as_ref().and_then(|_|std::env::var_os("WINVELA_TEST_VPN_PATH"))
+        .map(|path|crate::library::vpn::fixture(path));
+    let mut session = Session::start_routed(
         Context::default(),
         Profile {
             kind: Protocol::Vnc,
-            host: "127.0.0.1".into(),
+            host: if vpn.is_some(){"10.98.0.1".into()}else{"127.0.0.1".into()},
             port: listener.local_addr().unwrap().port(),
             private_key: None,
             password: Zeroizing::new("sample".into()),
@@ -31,7 +33,7 @@ fn pair_via(tunnel: Option<super::super::Tunnel>) -> (Session, TcpStream) {
             microphone: false,
             live_audio: false,
         },
-        tunnel,
+        tunnel, vpn,
     );
     listener.set_nonblocking(true).unwrap();
     let limit = Instant::now() + Duration::from_secs(6);

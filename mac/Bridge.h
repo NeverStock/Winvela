@@ -6,6 +6,7 @@ typedef void (*Upload)(void *, const uint8_t *, uint32_t,uint32_t,uint32_t,uint3
 typedef int (*ReadInvitation)(void *,const char *,size_t);
 int vk_invitation(const char *xml,const char *password,void *ctx,ReadInvitation readTicket);
 int vc_check_keychain(const char *directory,int silent);
+char *vc_vpn_probe(const char *id);
 void *vc_open(const char *directory,WakeUI wake);
 void vc_close(void *core);
 char *vc_request(void *core,const char *json,const char *password);

@@ -3,7 +3,7 @@
 # tree for the app so no Intel library can satisfy the release link check.
 set -euo pipefail
 mkdir -p .build/arm64/{src,prefix,tmp,downloads}
-cp scripts/native/*.sh scripts/native/assistance.py .build/arm64/
+cp scripts/native/*.sh scripts/native/assistance.py scripts/native/vpn.py .build/arm64/
 (
   cd .build/arm64
   [[ -L tools ]] || ln -s ../tools tools

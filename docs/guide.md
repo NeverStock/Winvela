@@ -1,8 +1,8 @@
 # Using Winvela
 
-**Winvela 0.26.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.0** | macOS 14+ | Apple silicon
 
-[All languages](https://github.com/NeverStock/Winvela#user-guides) | [RDP](#connect-to-a-pc) | [VNC](#vnc) | [SSH / SFTP](#ssh-and-sftp) | [Remote Assistance](#remote-assistance) | [MCP + Codex](#winvela-mcp)
+[All languages](https://github.com/NeverStock/Winvela#user-guides) | [RDP](#connect-to-a-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-and-sftp) | [Remote Assistance](#remote-assistance) | [MCP + Codex](#winvela-mcp)
 
 ## Connect to a PC
 
@@ -12,6 +12,18 @@
 4. **Connect once** leaves the stored fingerprint unchanged. **Remember and connect** saves the verified fingerprint for every profile using that host and port. If it changes, verify the replacement before accepting it. To remove a saved fingerprint, right-click the PC and select **Forget certificate**.
 
 Use **Import** to select connections from Windows App or `.rdp` files. You can also drag files onto the form. Review addresses and accounts before saving. Imported passwords are discarded. RemoteApp and RD Gateway profiles are skipped. If Windows App export is unavailable, use `.rdp` files instead.
+
+## VPN
+
+**Settings** (⌘,) → **VPN profiles** → **VPN…** → **Import…**
+
+Import a trusted WireGuard or AmneziaWG `.conf` or an OpenVPN `.ovpn` file. Winvela keeps it in Keychain and uses it only for selected connections.
+
+Use a self-contained OpenVPN profile with inline certificates and keys. If it specifies `auth-user-pass`, enter your VPN credentials when importing it.
+
+Name the profile, save it and test the handshake. In the PC editor, select the VPN and press **⌘S**. The last session to close releases the tunnel.
+
+Use the PC’s internal IP address or a name resolved by the VPN’s DNS server. `AllowedIPs` applies only to WireGuard and AmneziaWG. If the VPN fails, Winvela won’t connect directly.
 
 ## Remote Assistance
 

@@ -2,6 +2,7 @@ mod library;
 mod mcp;
 mod profile;
 mod session;
+mod vpn;
 use library::{Library, Protocol, Record, Ret, Secret, SCALES};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -49,6 +50,8 @@ struct Pc {
     private_key: Option<PathBuf>,
     #[serde(default, rename = "sshTunnel", skip_serializing_if = "Option::is_none")]
     ssh_tunnel: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    vpn: Option<String>,
 }
 fn pc(r: &Record) -> Pc {
     Pc {
@@ -68,6 +71,7 @@ fn pc(r: &Record) -> Pc {
         remember: r.key.is_some(),
         private_key: r.private_key.clone(),
         ssh_tunnel: r.ssh_tunnel.clone(),
+        vpn: r.vpn.clone(),
     }
 }
 impl Pc {
@@ -98,6 +102,8 @@ impl Pc {
             r.name = host.clone()
         }
         r.host = host;
+        if new && self.vpn.is_some() {return Err("error.vpnConfig".into());}
+        r.vpn = self.vpn;
         r.ssh_tunnel = self.ssh_tunnel;
         if let Some(id) = &r.ssh_tunnel {
             let ssh = lib.book.find(id).ok_or("error.vncTunnelProfile")?;
@@ -179,6 +185,25 @@ impl Core {
         let mut result = json!({});
         match op {
             "list" => {}
+            "vpnInspect" => {
+                let (login, stamp) = library::vpn::inspect(std::path::Path::new(field(&v, "path")?))?;
+                return Ok(json!({"vpnLogin":login, "vpnStamp":stamp}));
+            }
+            "vpnAdd" => {
+                result["vpnID"] = json!(self.store.add_vpn(
+                    std::path::Path::new(field(&v, "path")?), field(&v, "name")?,
+                    field(&v,"vpnStamp")?, v["vpnUser"].as_str().unwrap_or_default(), pass
+                )?);
+            }
+            "vpnRename" => self.store.change_vpn(field(&v,"vpn")?,Some(field(&v,"name")?))?,
+            "vpnRemove" => {
+                let id=field(&v,"vpn")?;
+                if self.live.values().any(|l|l.target.vpn.as_deref()==Some(id)
+                    ||l.tunnel_profile.as_ref().and_then(|r|r.vpn.as_deref())==Some(id)){
+                    return Err("error.vpnUsed".into())
+                }
+                self.store.change_vpn(id,None)?;
+            }
             "position" => {
                 let p: [f32; 2] =
                     serde_json::from_value(v["point"].clone()).map_err(|_| "error.settings")?;
@@ -201,6 +226,8 @@ impl Core {
                 let tunnel = if op == "connect" {
                     r.ssh_tunnel.as_deref().map(|id| self.tunnel(id)).transpose()?
                 } else { None };
+                let route = self.store.route(&r)?;
+                let vpn = if op=="connect" {route.map(library::vpn::load).transpose()?} else {None};
                 let old = self.store.book.find(&r.id);
                 let stored =
                     old.filter(|saved| saved.key.is_some() && saved.target_eq(&r) && remember);
@@ -232,7 +259,7 @@ impl Core {
                         r.size
                     };
                     self.next += 1;
-                    let s = Session::start_with_tunnel(
+                    let s = Session::start_routed(
                         self.gui,
                         Profile {
                             kind: r.kind,
@@ -250,7 +277,7 @@ impl Core {
                             live_audio: r.audio.live,
                             microphone: r.audio.microphone && v["allowMicrophone"] == true,
                         },
-                        tunnel,
+                        tunnel, vpn,
                     );
                     let tunnel_profile = r.ssh_tunnel.as_deref()
                         .and_then(|id| self.store.book.find(id)).cloned();
@@ -328,12 +355,15 @@ impl Core {
                     if let Some(saved) = self.store.book.find(&l.target.id) {
                         let same_tunnel = l.tunnel_profile.as_ref().is_none_or(|original| {
                             self.store.book.find(&original.id).is_some_and(|current| {
-                                current.target_eq(original) && current.private_key == original.private_key
+                                current.target_eq(original) && current.vpn == original.vpn && current.private_key == original.private_key
                             })
                         });
-                        if same_tunnel && saved.target_eq(&l.target) && saved.private_key == l.target.private_key {
+                        if same_tunnel && saved.vpn == l.target.vpn && saved.target_eq(&l.target) && saved.private_key == l.target.private_key {
                             row["profileId"] = json!(saved.id);
                         }
+                    }
+                    if l.target.vpn.is_some() || l.tunnel_profile.as_ref().is_some_and(|p|p.vpn.is_some()) {
+                        row["vpn"]=json!(true);
                     }
                     if l.target.ssh_tunnel.is_some() {row["tunneled"]=json!(true);}
                     row["state"]=match &l.s.state{
@@ -363,6 +393,10 @@ impl Core {
             };
             keys.get(&pc.address().to_ascii_lowercase()).map(|fp| (&pc.id, fp))
         }).collect();
+        match self.store.vpns(){
+            Ok(profiles)=>result["vpns"]=json!(profiles),
+            Err(e)=>{self.store.warning=e;result["vpns"]=json!([]);}
+        }
         result["pins"] = json!(known);
         result["items"] = json!(self.store.book.items.iter().map(pc).collect::<Vec<_>>());
         result["folders"] = json!(self.store.book.folders);

@@ -14,6 +14,6 @@ mode=(-O -whole-module-optimization)
 if [[ "${1:-}" == preview ]];then mode=(-D PREVIEW); fi
 rust_lib="$ROOT/cargo-target/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}release/libwinvela_rdp.a"
 xcrun swiftc "${args[@]}" "${mode[@]}" mac/*.swift "$rust_lib" "$ROOT/swiftterm/libSwiftTerm.a" -lz \
- -framework Security -framework AVFoundation -framework Metal -framework IOKit -framework Carbon \
+ -framework SystemConfiguration -framework Security -framework AVFoundation -framework Metal -framework IOKit -framework Carbon \
  -framework VideoToolbox -framework CoreMedia -framework CoreVideo -framework CoreAudio \
  -framework AudioToolbox -framework AVFAudio -o "$ROOT/winvela-${1:-release}"

@@ -53,6 +53,7 @@ struct PC: Codable, Identifiable, Hashable {
     // nil selects password login. An empty value is an unfinished key selection.
     var privateKey: String?
     var sshTunnel: String?
+    var vpn: String?
     var address: String {
         port == kind.defaultPort ? host : (host.contains(":") ? "[\(host)]:\(port)" : "\(host):\(port)")
     }
@@ -74,9 +75,11 @@ struct Connection: Decodable, Identifiable, Equatable {
     let changed, current: Bool?
     let previous: String?
     var tunneled: Bool?
+    var vpn: Bool?
     var profileId: String?
     var kind: DesktopProtocol = .rdp
-    var transport: String {
+    var transport: String { (vpn == true ? "VPN  " : "") + channel }
+    private var channel: String {
         if kind.usesSSH {return kind.title}
         if kind == .vnc {return tunneled == true ? "VNC (SSH)" : "VNC (TCP)"}
         return udp == 2 ? "TCP + UDP" : udp == 1 ? "UDP…" : "TCP"
@@ -93,6 +96,9 @@ struct Connection: Decodable, Identifiable, Equatable {
 struct Reply: Decodable {
     var error, warning: String?
     var items: [PC]?
+    var vpns: [VPNProfile]?
+    var vpnID, vpnStamp: String?
+    var vpnLogin: Bool?
     var pins: [String:String]?
     var folders: [String]?
     var point: [Double]?
@@ -128,6 +134,8 @@ final class Model: ObservableObject {
     let core: UnsafeMutableRawPointer
     weak var app: Application?
     @Published var computers = [PC]()
+    @Published var vpns = [VPNProfile]()
+    func inheritedVPN(_ pc:PC)->String? {computers.first{$0.id==pc.sshTunnel && $0.kind == .ssh}?.vpn}
     @Published var folders = [String]()
     @Published private(set) var askingForMic=false
     @Published var pc = PC() {
@@ -193,6 +201,7 @@ final class Model: ObservableObject {
         isError=error
     }
     func absorb(_ data:Reply) {
+        if let profiles = data.vpns {vpns=profiles}
         if let pins = data.pins {self.pins=pins}
         if let items = data.items {computers=items}
         if let groups = data.folders {folders=groups}
@@ -227,7 +236,7 @@ final class Model: ObservableObject {
         guard pc.id.isEmpty, pc.kind != kind else{return}
         let port=pc.port==pc.kind.defaultPort || pc.port.isEmpty ? kind.defaultPort : pc.port
         pc=PC(kind:kind,name:pc.name,host:pc.host,port:port,folder:pc.folder,
-              fit:kind == .rdp,separate:pc.separate,udp:kind == .rdp)
+              fit:kind == .rdp,separate:pc.separate,udp:kind == .rdp,vpn:pc.vpn)
         tell("")
     }
     func selectKeyLogin(_ enabled:Bool) {

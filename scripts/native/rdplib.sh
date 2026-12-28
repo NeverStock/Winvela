@@ -2,6 +2,7 @@
 set -eu
 source ./env.sh
 python3 assistance.py
+python3 vpn.py
 # A second context must not reset the process-wide audio provider while
 # another session is loading its devices. Keep an explicitly installed provider.
 client=src/freerdp-3.35.0/client/common/client.c

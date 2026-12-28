@@ -1,8 +1,8 @@
 # Winvela 사용 설명서
 
-**Winvela 0.26.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.0** | macOS 14+ | Apple silicon
 
-[모든 언어](../../README.md#user-guides) | [RDP](#pc에-연결하기) | [VNC](#vnc) | [SSH / SFTP](#ssh-및-sftp) | [원격 지원](#원격-지원) | [MCP + Codex](#winvela-mcp)
+[모든 언어](../../README.md#user-guides) | [RDP](#pc에-연결하기) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-및-sftp) | [원격 지원](#원격-지원) | [MCP + Codex](#winvela-mcp)
 
 ## PC에 연결하기
 
@@ -12,6 +12,18 @@
 4. ‘**한 번만 연결**’을 선택하면 기존에 저장된 지문이 그대로 유지됩니다. ‘**기억하고 연결**’을 선택하면 호스트와 포트가 같은 모든 프로필에 확인한 지문이 저장됩니다. 지문이 변경되면 새 지문을 확인한 후에 승인하세요. 저장된 지문을 삭제하려면 PC를 마우스 오른쪽 버튼으로 클릭하고 ‘**인증서 지우기**’를 선택합니다.
 
 ‘**가져오기**’를 사용해 Windows App이나 `.rdp` 파일에서 연결을 선택합니다. 파일을 입력 양식으로 드래그해도 됩니다. 저장하기 전에 주소와 계정을 확인하세요. Winvela는 암호를 가져오지 않으며 RemoteApp 및 RD Gateway 프로필을 건너뜁니다. Windows App에서 내보낼 수 없으면 `.rdp` 파일을 사용하세요.
+
+## VPN
+
+**설정** (⌘,) → **VPN 프로필** → **VPN…** → **가져오기…**
+
+신뢰할 수 있는 WireGuard 또는 AmneziaWG `.conf` 파일이나 OpenVPN `.ovpn` 파일을 가져오세요. Winvela는 파일을 키체인에 보관하고 선택한 연결에만 사용합니다.
+
+OpenVPN에는 인증서와 키가 포함된 프로필을 사용하세요. `auth-user-pass`가 포함되어 있으면 가져올 때 VPN 사용자 이름과 암호를 입력하세요.
+
+프로필 이름을 지정하고 저장한 다음 연결을 테스트하세요. PC 설정에서 VPN을 선택하고 **⌘S** 를 누르세요. 마지막 세션을 닫으면 터널도 닫힙니다.
+
+PC 내부 IP 주소나 VPN DNS에서 확인할 수 있는 이름을 사용하세요. `AllowedIPs`는 WireGuard와 AmneziaWG에만 적용됩니다. VPN에 연결할 수 없으면 Winvela는 직접 연결을 시도하지 않습니다.
 
 ## 원격 지원
 

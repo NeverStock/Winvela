@@ -1,5 +1,7 @@
 // FreeRDP 3.35 ABI adapter. The owning Rust thread pumps events, handles UI and owns pixels.
 #include <stdint.h>
+#include <fcntl.h>
+#include <freerdp/transport_io.h>
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
@@ -28,6 +30,7 @@
 typedef struct {
     rdpClientContext client;
     void* owner;
+    int vpn_stream;
     HANDLE wake;
     pthread_mutex_t display_lock;
     DispClientContext* display;
@@ -271,6 +274,26 @@ int vk_config(Session* s,const char* host,unsigned port,const char* user,const c
     B(SupportMultitransport,udp); B(SupportMultitransportUdp,udp);
     I(MultitransportFlags,udp ? (TRANSPORT_TYPE_UDP_FECR|SOFTSYNC_TCP_TO_UDP|TRANSPORT_TYPE_UDP_PREFERRED) : 0);
     return 1;
+}
+// The Rust session owns both endpoints. FreeRDP closes its duplicates.
+static int vpn_tcp(rdpContext* context, rdpSettings* settings, const char* host, int port, DWORD timeout) {
+    Session* s=(Session*)context;
+    (void)timeout;
+    int fd=s->vpn_stream;
+    s->vpn_stream=-1;
+    if (fd<0 || !host || port!=(int)freerdp_settings_get_uint32(settings,FreeRDP_ServerPort)
+        || strcasecmp(host,freerdp_settings_get_string(settings,FreeRDP_ServerHostname))) return -1;
+    return fcntl(fd,F_DUPFD_CLOEXEC,0);
+}
+int vk_vpn(Session* s,int tcp,int udp) {
+    rdpContext* c=(rdpContext*)s;
+    const rdpTransportIo* base=freerdp_get_io_callbacks(c);
+    if (!base || tcp<0) return 0;
+    rdpTransportIo io=*base;
+    io.TCPConnect=vpn_tcp;
+    io.WinvelaDatagram=udp<0 ? -1 : (INT64)udp+1;
+    s->vpn_stream=tcp;
+    return freerdp_set_io_callbacks(c,&io);
 }
 int vk_connect(Session* s) {
     rdpContext* c=(rdpContext*)s;

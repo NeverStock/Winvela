@@ -12,6 +12,11 @@ trap 'kill "$pid" 2>/dev/null || true' EXIT
 sleep 1
 kill -0 "$pid"
 lsof -nP -p "$pid" -a -iTCP || true
+if [[ -n "$WINVELA_TEST_VPN_PATH" ]];then
+    cargo test --release --locked session::tests::loopback -- --exact --ignored --nocapture --test-threads=1
+    grep -m1 'verified mouse' "$ROOT/test/server.log"
+    exit 0
+fi
 if [[ -n "$WINVELA_AUDIO_PROBE" ]]; then
     cargo test --release --locked --features audio-probe session::tests::loopback -- --exact --ignored --nocapture --test-threads=1
     for expected in 'playback=1 microphone=1' 'playback=0 microphone=1' 'playback=1 microphone=0' 'playback=0 microphone=0' 'RDPSND confirmed' 'AUDIN synthetic PCM'; do

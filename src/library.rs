@@ -1,3 +1,4 @@
+pub mod vpn;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -92,6 +93,8 @@ pub struct Record {
     // Only an explicit reference to an SSH profile on this same computer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssh_tunnel: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vpn: Option<String>,
 }
 impl Default for Record {
     fn default() -> Self {
@@ -112,10 +115,20 @@ impl Default for Record {
             key: None,
             private_key: None,
             ssh_tunnel: None,
+            vpn: None,
         }
     }
 }
 impl Record {
+    fn category(&self) -> &'static str {
+        if self.vpn.is_some() {return VPN_CONNECTIONS;}
+        match self.kind {
+            Protocol::Rdp => FILE,
+            Protocol::Ssh | Protocol::Sftp => SSH,
+            Protocol::Vnc if self.ssh_tunnel.is_some() => TUNNELS,
+            Protocol::Vnc => VNC,
+        }
+    }
     pub fn valid_identity(&self) -> bool {
         self.private_key.as_ref().is_none_or(|path| {
             self.kind.ssh() && path.is_absolute() && path.file_name().is_some()
@@ -302,6 +315,7 @@ impl Book {
                 || r.port == 0
                 || !Self::res_ok(r)
                 || !r.valid_identity()
+                || r.vpn.as_deref().is_some_and(|id| !vpn::valid_id(id))
                 || r.ssh_tunnel.as_ref().is_some_and(|id| r.kind != Protocol::Vnc || !valid_id(id))
                 || !SCALES.contains(&r.scale)
                 || r.key.as_ref().is_some_and(|s| !valid_id(s))
@@ -342,6 +356,7 @@ pub struct Library {
     last_audio: Option<Vec<u8>>,
     last_vnc: Option<Vec<u8>>,
     last_tunnels: Option<Vec<u8>>,
+    last_vpn: Option<Vec<u8>>,
     last_ssh: Option<Vec<u8>>,
     last_identities: Option<Vec<u8>>,
     pub warning: String,
@@ -367,6 +382,7 @@ const IDENTITIES: &str = "ssh-identities-v1.json";
 const HOST_KEYS: &str = "ssh-host-keys-v1.json";
 const VNC: &str = "vnc-v1.json";
 // Older releases must never open these profiles as plain TCP.
+const VPN_CONNECTIONS: &str = "vpn-connections-v1.json";
 const TUNNELS: &str = "vnc-ssh-v1.json";
 const FILE: &str = "connections-v1.json";
 const CERTIFICATES: &str = "certificates-v1.json";
@@ -394,6 +410,7 @@ impl Library {
             last_audio: None,
             last_vnc: None,
             last_tunnels: None,
+            last_vpn: None,
             last_ssh: None,
             last_identities: None,
             book: Book::default(),
@@ -459,31 +476,32 @@ impl Library {
         // Previous releases reject unknown fields in connections-v1.json.
         // Keep non-RDP hosts out of their auto-login path altogether.
         self.last_vnc = read(&self.dir.join(VNC)).map_err(ioerr)?;
+        self.last_vpn = read(&self.dir.join(VPN_CONNECTIONS)).map_err(ioerr)?;
         self.last_tunnels = read(&self.dir.join(TUNNELS)).map_err(ioerr)?;
         self.last_ssh = read(&self.dir.join(SSH)).map_err(ioerr)?;
         self.last_identities = read(&self.dir.join(IDENTITIES)).map_err(ioerr)?;
         let mut identities: BTreeMap<String, Identity> = self.last_identities.as_deref()
             .map(serde_json::from_slice).transpose().map_err(|_| "error.readList")?
             .unwrap_or_default();
-        if self.last.is_some() || self.last_vnc.is_some() || self.last_ssh.is_some() || self.last_tunnels.is_some() {
+        if self.last.is_some() || self.last_vnc.is_some() || self.last_ssh.is_some() || self.last_tunnels.is_some() || self.last_vpn.is_some() {
             let mut parsed: Book = self.last.as_deref().map(serde_json::from_slice)
                 .transpose().map_err(|_| "error.readList")?.unwrap_or_default();
-            if parsed.items.iter().any(|r| r.kind != Protocol::Rdp) {
+            if parsed.items.iter().any(|r| r.category() != FILE) {
                 return Err("error.readList".into());
             }
-            for (file, ssh, tunnel) in [
-                (&self.last_vnc, false, false), (&self.last_ssh, true, false),
-                (&self.last_tunnels, false, true),
+            // A VPN-bound computer belongs to exactly one protected list. In
+            // particular an older client must not see it as a direct connection.
+            for (file, category) in [
+                (&self.last_vnc, VNC), (&self.last_ssh, SSH),
+                (&self.last_tunnels, TUNNELS), (&self.last_vpn, VPN_CONNECTIONS),
             ] {
                 let Some(data) = file else {continue};
                 let mut extras: Vec<Record> = serde_json::from_slice(data).map_err(|_| "error.readList")?;
                 for r in &mut extras {
-                    if r.kind == Protocol::Rdp || r.kind.ssh() != ssh || r.ssh_tunnel.is_some() != tunnel {
-                        return Err("error.readList".into());
-                    }
+                    if r.category()!=category {return Err("error.readList".into());}
                     if let Some(identity) = identities.remove(&r.id) {
                         // An older app may have changed the endpoint or account.
-                        if ssh && r.key.is_none() && r.kind == identity.kind
+                        if r.kind.ssh() && r.key.is_none() && r.kind == identity.kind
                             && r.host.eq_ignore_ascii_case(&identity.host)
                             && r.port == identity.port && r.user == identity.user
                         {
@@ -491,7 +509,6 @@ impl Library {
                             r.key = identity.previous_password_id;
                         }
                     }
-                    // A previous build may have removed this shared folder.
                     if !parsed.folders.contains(&r.folder) { r.folder.clear(); }
                 }
                 parsed.items.extend(extras);
@@ -605,6 +622,7 @@ impl Library {
         let audio_file = self.dir.join(AUDIO);
         let vnc_file = self.dir.join(VNC);
         let tunnel_file = self.dir.join(TUNNELS);
+        let vpn_file = self.dir.join(VPN_CONNECTIONS);
         let ssh_file = self.dir.join(SSH);
         let identities_file = self.dir.join(IDENTITIES);
         if self.last != read(&file).map_err(ioerr)?
@@ -613,6 +631,7 @@ impl Library {
             || self.last_separate != read(&separate_file).map_err(ioerr)?
             || self.last_audio != read(&audio_file).map_err(ioerr)?
             || self.last_vnc != read(&vnc_file).map_err(ioerr)?
+            || self.last_vpn != read(&vpn_file).map_err(ioerr)?
             || self.last_tunnels != read(&tunnel_file).map_err(ioerr)?
             || self.last_ssh != read(&ssh_file).map_err(ioerr)?
             || self.last_identities != read(&identities_file).map_err(ioerr)?
@@ -640,15 +659,16 @@ impl Library {
         } else {
             Some(serde_json::to_vec_pretty(&identities).map_err(|e| e.to_string())?)
         };
-        let extras = |take: fn(&Record) -> bool, old: &Option<Vec<u8>>| -> Ret<Option<Vec<u8>>> {
-            let rows: Vec<_> = disk.items.iter().filter(|r| take(r)).collect();
+        let extras = |category: &str, old: &Option<Vec<u8>>| -> Ret<Option<Vec<u8>>> {
+            let rows: Vec<_> = disk.items.iter().filter(|r| r.category()==category).collect();
             if rows.is_empty() && old.is_none() {return Ok(None);}
             serde_json::to_vec_pretty(&rows).map(Some).map_err(|e| e.to_string())
         };
-        let vnc_bytes = extras(|r| r.kind == Protocol::Vnc && r.ssh_tunnel.is_none(), &self.last_vnc)?;
-        let tunnel_bytes = extras(|r| r.ssh_tunnel.is_some(), &self.last_tunnels)?;
-        let ssh_bytes = extras(|r| r.kind.ssh(), &self.last_ssh)?;
-        disk.items.retain(|r| r.kind == Protocol::Rdp);
+        let vpn_bytes = extras(VPN_CONNECTIONS, &self.last_vpn)?;
+        let vnc_bytes = extras(VNC, &self.last_vnc)?;
+        let tunnel_bytes = extras(TUNNELS, &self.last_tunnels)?;
+        let ssh_bytes = extras(SSH, &self.last_ssh)?;
+        disk.items.retain(|r| r.category()==FILE);
         let bytes = serde_json::to_vec_pretty(&disk).map_err(|e| e.to_string())?;
         let scales: BTreeMap<_, _> = next
             .items
@@ -696,6 +716,7 @@ impl Library {
             (&fit_file, &self.last_fit, &fit_bytes),
             (&separate_file, &self.last_separate, &separate_bytes),
             (&audio_file, &self.last_audio, &audio_bytes),
+            (&vpn_file, &self.last_vpn, &vpn_bytes),
             (&vnc_file, &self.last_vnc, &vnc_bytes),
             (&tunnel_file, &self.last_tunnels, &tunnel_bytes),
             (&identities_file, &self.last_identities, &identities_bytes),
@@ -720,6 +741,7 @@ impl Library {
                 return Err(error);
             }
         }
+        self.last_vpn = vpn_bytes;
         self.last_ssh = ssh_bytes;
         self.last_identities = identities_bytes;
         self.last_vnc = vnc_bytes;
@@ -858,6 +880,43 @@ mod tests {
     use super::*;
     fn fresh() -> Library {
         Library::open(std::env::temp_dir().join(new_id()))
+    }
+    #[test]
+    fn vpn_saved_connections_require_a_route_even_after_restart() {
+        let mut l=fresh();
+        let id=new_id();
+        let profile=vpn::VpnProfile{id:id.clone(),name:"Test".into(),awg:true,openvpn:false};
+        fs::create_dir_all(&l.dir).unwrap();
+        fs::write(l.dir.join("vpn-profiles-v1.json"),serde_json::to_vec(&[profile]).unwrap()).unwrap();
+        for kind in [Protocol::Rdp,Protocol::Ssh,Protocol::Sftp,Protocol::Vnc]{
+            let mut r=entry();
+            r.kind=kind;
+            r.vpn=Some(id.clone());
+            if kind.ssh() { r.private_key=Some("/tmp/test-client-identity".into()); }
+            l.save(r,false,"").unwrap();
+        }
+        let l=Library::open(l.dir.clone());
+        assert!(!l.blocked);
+        assert_eq!(l.book.items.len(),4);
+        for row in &l.book.items {
+            assert_eq!(l.route(row).unwrap(),Some(id.as_str()));
+            assert_eq!(row.private_key.is_some(),row.kind.ssh());
+            for file in [FILE,VNC,TUNNELS,SSH] {
+                assert!(!fs::read_to_string(l.dir.join(file)).unwrap_or_default().contains(&row.id));
+            }
+        }
+        assert!(l.change_vpn(&id,None).is_err());
+        l.change_vpn(&id,Some("Renamed")).unwrap();
+        assert_eq!(l.vpns().unwrap()[0].name,"Renamed");
+        let mut vnc=entry();
+        vnc.kind=Protocol::Vnc;
+        vnc.ssh_tunnel=Some(l.book.items.iter().find(|r|r.kind==Protocol::Ssh).unwrap().id.clone());
+        assert_eq!(l.route(&vnc).unwrap(),Some(id.as_str()));
+        vnc.vpn=Some(new_id());
+        assert_eq!(l.route(&vnc).unwrap_err(),"error.vpnConflict");
+        fs::remove_file(l.dir.join("vpn-profiles-v1.json")).unwrap();
+        assert!(l.route(&l.book.items[0]).is_err());
+        fs::remove_dir_all(l.dir).unwrap();
     }
     fn entry() -> Record {
         Record {

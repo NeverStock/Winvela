@@ -15,6 +15,12 @@ python3 --version
 
 The build installs its own tools into `.build/`. It uses Rust 1.100.1, CMake 3.31.6, Ninja 1.13.2, FreeRDP and WinPR 3.35.0, and OpenSSL 3.5.10. The [bootstrap scripts](../scripts/native/tools.sh) and [dependency downloads](../scripts/native/deps.sh) check SHA-256 digests. Python wheel hashes are in [requirements.txt](../scripts/native/requirements.txt). Cargo uses [Cargo.lock](../Cargo.lock) with `--locked`. The SSH and SFTP clients use the locked ssh2 crate with the bundled libssh2 sources and the same static OpenSSL build as RDP. The build verifies the SwiftTerm 1.99.6 source archive by SHA-256 and links it statically. No Homebrew packages or global Rust installation are required.
 
+[The VPN build](../scripts/vpn.sh) downloads the pinned Go 1.26.12 archive into the build directory and verifies its SHA-256 digest. The Rust build links the tunnel as a static archive. The module versions and checksums are in [go.mod](../vpn/go.mod) and [go.sum](../vpn/go.sum). The [FreeRDP integration](../scripts/native/vpn.py) passes the dedicated datagram socket to RDPEUDP.
+
+The standard checks include tunnel tests and the [VPN loopback suite](../scripts/test-vpn.sh). To exercise SSH, SFTP and VNC over SSH through AmneziaWG with the optional SSH fixture installed, run `bash scripts/test-ssh.sh bash scripts/test-vpn.sh --ssh`. These tests use generated keys and disposable profiles. The Rust test target substitutes an in-memory vault for VPN items.
+
+For OpenVPN interoperability on an Apple silicon Mac, run `bash scripts/test-openvpn.sh` after the standard build check. Add `--ssh` if the SSH fixture dependencies are installed. This optional test downloads the SHA-256-pinned [OpenVPN 2.6.24 source archive](https://build.openvpn.net/downloads/releases/openvpn-2.6.24.tar.gz) into the build directory. It builds the unmodified server using the existing OpenSSL libraries. The server binds only to loopback and opens an inherited socket pair at `/dev/fd/3` instead of creating a system tunnel. The tests generate disposable certificates, verify server identity and login rejection, check simultaneous use and exercise both TCP and UDP transports. The server is never included in the app. The app statically links the unmodified [go-openvpn module](https://github.com/n0madic/go-openvpn/tree/33374140ff87) under MPL-2.0.
+
 ## Verify a source checkout
 
 ```sh

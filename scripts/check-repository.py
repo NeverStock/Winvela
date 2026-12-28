@@ -30,7 +30,7 @@ files = source_files()
 private_path = re.compile(
     r"(^|/)(\.build|target|dist|qa|[^/]*\.app)(/|$)|"
     r"(^|/)(\.env(\..*)?|design-qa\.md|[^/]*-v\d+\.json)$|"
-    r"\.(rdp|msrcincident|pem|p12|pfx|cer|key|crt|der|keychain(-db)?|sam|pcap(ng)?|"
+    r"\.(rdp|conf|ovpn|msrcincident|pem|p12|pfx|cer|key|crt|der|keychain(-db)?|sam|pcap(ng)?|"
     r"mobileprovision|provisionprofile|dmg|pkg|zip|log)$", re.I
 )
 private_text = re.compile(

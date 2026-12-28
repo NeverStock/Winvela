@@ -51,6 +51,11 @@ impl Wake {
 }
 
 pub(super) fn connect(shared: &Shared) -> Ret<TcpStream> {
+    if let Some(route)=&shared.vpn {
+        let tcp=route.take()?.tcp;
+        no_sigpipe(&tcp)?;
+        return Ok(tcp);
+    }
     let deadline = Instant::now() + Duration::from_secs(10);
     let addrs = (shared.host.as_str(), shared.port)
         .to_socket_addrs()

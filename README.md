@@ -22,6 +22,7 @@
 
 ## Highlights
 
+- **VPN per connection (0.28.0).** Import an OpenVPN `.ovpn` or a WireGuard / AmneziaWG `.conf` file in **Settings → VPN profiles** and select it on a PC. RDP (TCP and UDP), VNC, SSH and SFTP use an in-process tunnel without changing macOS routes. [Setup and supported options](docs/vpn.md).
 - **Direct RDP.** Use TCP with negotiated UDP when available, or choose TCP only per PC. Check the active transport, round-trip time and resolution in the session toolbar.
 - **VNC over SSH or TCP.** Control the shared desktop through a saved SSH profile on the same computer. Direct VNC needs a trusted network or VPN.
 - **SSH terminal.** Work in an interactive terminal with Unicode, color, scrollback and automatic resizing. Move a live shell between windows.
@@ -47,7 +48,7 @@ Winvela requires an **Apple silicon Mac running macOS 14 or later**. Winvela run
 
 ## User guides
 
-Each Winvela 0.26.0 guide covers RDP, VNC, SSH, SFTP, Windows Remote Assistance, keyboard shortcuts and session settings. Follow **MCP + Codex** at the top of any guide for setup, permission prompts, two test requests and all 14 tools.
+Each Winvela 0.28.0 guide covers VPN profiles, RDP, VNC, SSH, SFTP, Windows Remote Assistance, keyboard shortcuts and session settings. Follow **MCP + Codex** at the top of any guide for setup, permission prompts, two test requests and all 14 tools.
 
 [Deutsch](docs/guides/de.md) | [English](docs/guide.md) | [Español](docs/guides/es.md) | [Français](docs/guides/fr.md) | [Italiano](docs/guides/it.md) | [Polski](docs/guides/pl.md) | [Português](docs/guides/pt.md) | [Türkçe](docs/guides/tr.md)
 

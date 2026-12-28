@@ -299,13 +299,29 @@ fn check_batches(c: &mut Core, id: u64, sandbox: &Path, remote: &Path) {
     }
 }
 
+fn route_fixture(c:&mut Core,draft:&mut Pc){
+    if let Ok(path)=env::var("WINVELA_TEST_VPN_PATH"){
+        let check=c.request(json!({"op":"vpnInspect","path":path}),"").unwrap();
+        assert_eq!(check["vpnLogin"], false);
+        assert!(c.request(json!({"op":"vpnAdd","path":path,"name":"Test","vpnStamp":"changed"}),"").is_err());
+        let response=c.request(json!({"op":"vpnAdd","path":path,"name":"Test","vpnStamp":check["vpnStamp"]}),"").unwrap();
+        let id=response["vpnID"].as_str().unwrap();
+        let protocol=if path.ends_with(".ovpn"){"openvpn"}else{"awg"};
+        assert_eq!(response["vpns"][0][protocol],true);
+        assert!(!response.to_string().contains("PRIVATE KEY"));
+        assert!(!response.to_string().contains("PrivateKey"));
+        assert!(crate::library::vpn::load(id).unwrap().as_bytes()==crate::library::vpn::fixture(&path).as_bytes());
+        draft.vpn=Some(id.into());
+        draft.host="10.98.0.1".into();
+    }else{draft.host="127.0.0.1".into();}
+}
 fn check_key_auth(sandbox: &Path, port: &str, fp: &str) {
     let dir = sandbox.join("key-profiles");
     fs::create_dir(&dir).unwrap();
     let mut c = fixture_core(&dir);
     let mut draft = pc(&Record::default());
     draft.id.clear();
-    draft.host = "127.0.0.1".into();
+    route_fixture(&mut c,&mut draft);
     draft.port = port.into();
     draft.user = "unit".into();
     let mut save = |kind: Protocol, key: &str, phrase: &str| {
@@ -398,7 +414,7 @@ fn ssh_and_sftp_loopback() {
     let mut draft = pc(&Record::default());
     draft.id.clear();
     draft.kind = Protocol::Ssh;
-    draft.host = "127.0.0.1".into();
+    route_fixture(&mut c,&mut draft);
     draft.port = port;
     draft.user = "unit".into();
     let shell = c.request(json!({"op":"save","pc":draft}), "").unwrap()["pc"].clone();
@@ -479,7 +495,7 @@ fn ssh_and_sftp_loopback() {
     let mut tunneled = pc(&Record::default());
     tunneled.id.clear();
     tunneled.kind = Protocol::Vnc;
-    tunneled.host = "127.0.0.1".into();
+    tunneled.host = draft.host.clone();
     tunneled.port = "5900".into();
     tunneled.ssh_tunnel = Some(shell["id"].as_str().unwrap().into());
     let vnc = json!(tunneled);

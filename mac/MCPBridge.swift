@@ -139,8 +139,10 @@ final class AgentBridge: NSObject, ObservableObject {
     // Only digests are persisted in preferences, never private key paths.
     func binding(_ pc:PC)->String {
         var fields=[pc.id,pc.kind.rawValue,pc.host,pc.port,pc.user,pc.privateKey ?? "",pc.sshTunnel ?? ""]
+        if let vpn=pc.vpn {fields += ["vpn",vpn]}
         if let tunnel=pc.sshTunnel,let ssh=app.m.computers.first(where:{$0.id==tunnel}) {
             fields += [ssh.host,ssh.port,ssh.user,ssh.privateKey ?? ""]
+            if let vpn=ssh.vpn {fields += ["sshVPN",vpn]}
         }
         return SHA256.hash(data:Data(json(fields).utf8)).map{String(format:"%02x",$0)}.joined()
     }
@@ -309,7 +311,10 @@ final class AgentBridge: NSObject, ObservableObject {
                 call.reject("Profile not available.");return
             }
             let key=binding(pc)
-            let detail=pc.kind.title+"   "+pc.title+"\n"+pc.address+"\n\n"+L("mcpConnect")
+            let route=pc.vpn ?? app.m.inheritedVPN(pc)
+            let label=app.m.vpns.first{$0.id==route}?.name ?? L("error.vpnMissing")
+            let via=route == nil ? "" : "\nVPN   "+label
+            let detail=pc.kind.title+"   "+pc.title+"\n"+pc.address+via+"\n\n"+L("mcpConnect")
             confirm(call,L("connect"),detail) { [weak self] in
                 guard let self,self.readers.contains(r.identity),self.binding(pc)==key,
                       self.profiles.contains(pc) else {call.reject("Selection changed.");return}

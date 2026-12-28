@@ -52,7 +52,7 @@ struct Sources:View {
                     Image(systemName:pc.kind.icon).font(.system(size:18)).frame(width:24).foregroundStyle(.secondary)
                     VStack(alignment:.leading,spacing:3){
                         Text(pc.name).lineLimit(1)
-                        Text(verbatim:pc.kind.title+"   "+pc.address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(verbatim:pc.kind.title+(pc.vpn != nil || m.inheritedVPN(pc) != nil ? "  VPN   " : "   ")+pc.address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 .padding(.vertical,5).frame(maxWidth:.infinity,alignment:.leading)
@@ -228,6 +228,7 @@ struct Editor:View {
                 TextField(L("computer"),text:$m.pc.host,prompt:Text(L("hostHint"))).focused($field,equals:"host")
                     .disabled(m.pc.sshTunnel != nil)
                 TextField(L("port"),text:$m.pc.port,prompt:Text(m.pc.kind.defaultPort))
+                VPNPicker(model:m)
                 Picker(L("folder"),selection:$m.pc.folder){
                     Text(L("ungrouped")).tag("")
                     ForEach(m.names,id:\.self){ name in Text(name).tag(name)}

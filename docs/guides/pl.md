@@ -1,8 +1,8 @@
 # Podręcznik użytkownika Winvela
 
-**Winvela 0.26.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.0** | macOS 14+ | Apple silicon
 
-[Wszystkie języki](../../README.md#user-guides) | [RDP](#łączenie-z-komputerem) | [VNC](#vnc) | [SSH / SFTP](#ssh-i-sftp) | [Pomoc zdalna](#pomoc-zdalna) | [MCP + Codex](#winvela-mcp)
+[Wszystkie języki](../../README.md#user-guides) | [RDP](#łączenie-z-komputerem) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-i-sftp) | [Pomoc zdalna](#pomoc-zdalna) | [MCP + Codex](#winvela-mcp)
 
 ## Łączenie z komputerem
 
@@ -12,6 +12,18 @@
 4. Opcja „**Połącz raz**” pozostawia zapisany odcisk bez zmian. „**Zapamiętaj i połącz**” zapisuje zweryfikowany odcisk dla wszystkich profili z tym samym adresem i portem. Jeśli odcisk się zmieni, sprawdź nowy przed zaakceptowaniem. Aby usunąć zapisany odcisk, kliknij komputer prawym przyciskiem i wybierz „**Zapomnij certyfikat**”.
 
 Wybierz „**Importuj**”, aby dodać połączenia z Windows App lub plików `.rdp`. Pliki możesz też przeciągnąć na formularz. Przed zapisaniem sprawdź adresy i konta. Winvela pomija hasła oraz profile RemoteApp i RD Gateway. Jeśli eksport z Windows App jest niedostępny, użyj plików `.rdp`.
+
+## VPN
+
+**Ustawienia** (⌘,) → **Profile VPN** → **VPN…** → **Importuj…**
+
+Zaimportuj zaufany plik `.conf` dla WireGuard lub AmneziaWG albo `.ovpn` dla OpenVPN. Winvela przechowa go w pęku kluczy i użyje tylko dla wybranych połączeń.
+
+OpenVPN wymaga profilu z osadzonymi certyfikatami i kluczami. Jeśli profil zawiera `auth-user-pass`, przy imporcie podaj dane logowania do VPN.
+
+Nazwij profil, zapisz go i sprawdź połączenie. W ustawieniach komputera wybierz VPN i naciśnij **⌘S**. Tunel zamknie się wraz z ostatnią sesją.
+
+Użyj wewnętrznego adresu IP komputera lub nazwy rozpoznawanej przez DNS sieci VPN. `AllowedIPs` dotyczy tylko WireGuard i AmneziaWG. Jeśli VPN zawiedzie, Winvela nie połączy się bezpośrednio.
 
 ## Pomoc zdalna
 

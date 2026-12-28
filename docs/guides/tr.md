@@ -1,8 +1,8 @@
 # Winvela Kullanım Kılavuzu
 
-**Winvela 0.26.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.0** | macOS 14+ | Apple silicon
 
-[Tüm diller](../../README.md#user-guides) | [RDP](#bir-bilgisayara-bağlanma) | [VNC](#vnc) | [SSH / SFTP](#ssh-ve-sftp) | [Uzaktan Yardım](#uzaktan-yardım) | [MCP + Codex](#winvela-mcp)
+[Tüm diller](../../README.md#user-guides) | [RDP](#bir-bilgisayara-bağlanma) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-ve-sftp) | [Uzaktan Yardım](#uzaktan-yardım) | [MCP + Codex](#winvela-mcp)
 
 ## Bir bilgisayara bağlanma
 
@@ -12,6 +12,18 @@
 4. **Bir kez bağlan** kayıtlı parmak izini değiştirmez. **Hatırla ve bağlan** doğrulanan parmak izini aynı ana bilgisayarı ve bağlantı noktasını kullanan tüm profiller için kaydeder. Parmak izi değişirse kabul etmeden önce yenisini doğrulayın. Kaydı silmek için bilgisayara sağ tıklayıp **Sertifikayı unut** seçeneğini seçin.
 
 **İçe Aktar** ile Windows App’ten veya `.rdp` dosyalarından bağlantıları seçin. Dosyaları forma da sürükleyebilirsiniz. Kaydetmeden önce adresleri ve hesapları gözden geçirin. Winvela parolaları içe aktarmaz, RemoteApp ve RD Gateway profillerini atlar. Windows App’ten dışa aktarma kullanılamıyorsa `.rdp` dosyalarını kullanın.
+
+## VPN
+
+**Ayarlar** (⌘,) → **VPN profilleri** → **VPN…** → **İçe Aktar…**
+
+Güvendiğiniz bir WireGuard veya AmneziaWG `.conf` dosyasını ya da OpenVPN `.ovpn` dosyasını içe aktarın. Winvela dosyayı Anahtar Zinciri’nde saklar ve yalnızca seçilen bağlantılarda kullanır.
+
+OpenVPN için sertifikaları ve anahtarları gömülü bir profil kullanın. Profilde `auth-user-pass` varsa içe aktarırken VPN giriş bilgilerinizi girin.
+
+Profile ad verin, kaydedin ve bağlantıyı sınayın. Bilgisayar ayarlarında VPN’i seçip **⌘S** tuşlarına basın. Son oturum kapandığında tünel de kapanır.
+
+Bilgisayarın dahili IP adresini veya VPN DNS sunucusunun çözebildiği bir adı kullanın. `AllowedIPs` yalnızca WireGuard ve AmneziaWG için geçerlidir. VPN çalışmazsa Winvela doğrudan bağlanmaz.
 
 ## Uzaktan Yardım
 
