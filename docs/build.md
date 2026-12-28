@@ -13,7 +13,7 @@ xcrun swiftc --version
 python3 --version
 ```
 
-The build installs its own tools into `.build/`. It uses Rust 1.100.1, CMake 3.31.6, Ninja 1.13.2, FreeRDP and WinPR 3.35.0, and OpenSSL 3.5.10. The [bootstrap scripts](../scripts/native/tools.sh) and [dependency downloads](../scripts/native/deps.sh) check SHA-256 digests. Python wheel hashes are in [requirements.txt](../scripts/native/requirements.txt). Cargo uses [Cargo.lock](../Cargo.lock) with `--locked`. No Homebrew packages or global Rust installation are required.
+The build installs its own tools into `.build/`. It uses Rust 1.100.1, CMake 3.31.6, Ninja 1.13.2, FreeRDP and WinPR 3.35.0, and OpenSSL 3.5.10. The [bootstrap scripts](../scripts/native/tools.sh) and [dependency downloads](../scripts/native/deps.sh) check SHA-256 digests. Python wheel hashes are in [requirements.txt](../scripts/native/requirements.txt). Cargo uses [Cargo.lock](../Cargo.lock) with `--locked`. The SSH and SFTP clients use the locked ssh2 crate with the bundled libssh2 sources and the same static OpenSSL build as RDP. The build verifies the SwiftTerm 1.99.6 source archive by SHA-256 and links it statically. No Homebrew packages or global Rust installation are required.
 
 ## Verify a source checkout
 
@@ -25,9 +25,11 @@ This checks repository contents, versions, documentation links and translations.
 
 The tests run a modified FreeRDP sample server on `127.0.0.1:33967` with a temporary certificate and a synthetic account. Leave this port free and run one test job at a time. The suite covers TCP with and without UDP, concurrent sessions, input, scale, resizing with and without Display Control, certificate decisions, and synthetic audio. Deliberate certificate rejection can produce TLS diagnostics during a successful test. Check the final exit status.
 
+The Rust VNC tests use ephemeral loopback ports. They check RFB negotiation, authentication, framing, desktop size, keyboard and pointer input, cancellation and rejection of malformed replies. VNC uses macOS CommonCrypto for the standard challenge response.
+
 The [GitHub Actions workflow](../.github/workflows/macos.yml) checks the source tree and shell syntax on Linux before running `bash build-macos.sh check` on a [GitHub-hosted Mac](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). It requires no signing secrets, saved profiles or remote Windows hosts. It does not publish a binary.
 
-- Branches and pull requests start on `macos-15-intel` with Xcode 26.3. The check builds separate host and target libraries, cross-compiles the client and XPC service for arm64 and verifies both executables with `lipo`. The update and RDP tests run on Intel. Only `check` supports Intel.
+- Branches and pull requests start on `macos-15-intel` with Xcode 26.3. The check builds separate host and target libraries, cross-compiles the client and XPC service for arm64 and verifies both executables with `lipo`. The update, RDP and VNC tests run on Intel. Only `check` supports Intel.
 - Tags and manual runs start on `xcode-27` for native Apple silicon testing with the release SDK. The second attempt switches between Intel and Apple silicon. Subsequent attempts use `macos-26-intel`. Check the toolchain step for the actual host architecture and SDK.
 
 If GitHub reports that it could not assign a Mac before any step started, a [separate workflow](../.github/workflows/retry-macos.yml) can retry the latest push or manual run up to twice. It reads GitHub job metadata without checking out code. Compilation failures, test failures and user cancellations require investigation. For pull requests, use **Re-run failed jobs** in Actions to request another attempt.
@@ -71,7 +73,33 @@ A deliberate change to the XPC service requires review. After reviewing the chan
 | `WINVELA_LARGE_TEST=1 bash build-macos.sh preview` | An extra large-file transfer requiring over 4 GiB of additional disk space |
 | `bash scripts/test-access.sh` | Optional Keychain integration tests after a signed build, using a disposable credential and explicitly testing rejected peers |
 
-Preview mode uses sample computers, a separate profile directory and a private pasteboard. It checks window management, settings, localization and clipboard transfers. It writes screenshots to `.build/test/`. Physical microphone quality and behavior on a specific Windows PC require separate testing.
+Preview mode uses sample computers, a separate profile directory and a private pasteboard. It checks simultaneous RDP and VNC windows, settings, localization and RDP clipboard transfers. It writes screenshots to `.build/test/`. Physical microphone quality and behavior on a specific Windows PC require separate testing.
+
+### Local MCP checks
+
+After a test build, run `bash scripts/swift.sh preview` and `bash scripts/test-assistance-peer.sh --mcp` in a graphical Mac session. The latter runs two stdio clients, disposable profiles, RDP, VNC and a synthetic Windows invitation. It checks approval, cancellation, process isolation, frame coordinates, permission expiry, clipboard isolation and control withdrawal. The preview build alone can simulate answers to test prompts. Stop other local MCP-enabled copies before running this suite.
+
+With the optional SSH environment described below, run `bash scripts/test-ssh.sh bash scripts/test-assistance-peer.sh --mcp` to include terminal echo, SFTP navigation and the local chooser. The tests use ports 33967 and 33968. Run them separately from other loopback suites.
+
+### Windows invitation tests
+
+The standard check includes `bash scripts/test-assistance.sh`. This exercises encrypted files from the pinned FreeRDP source, the Swift inspector, and an isolated consent and key verification model. After preparing the sample server, the build runs `bash scripts/test-assistance-peer.sh` against 127.0.0.1 on port 33968. It tests the actual viewer, including key rejection and withdrawal of permission. The file `docs/remote-assistance.md` records test coverage and the remaining Windows checks. To run the invitation sheet and control checks in a graphical session after a test build, run `bash scripts/swift.sh preview` followed by `bash scripts/test-assistance-peer.sh --ui`. The preview uses a temporary profile directory and the local sample server.
+
+### Optional SSH and SFTP tests
+
+After `bash build-macos.sh check`, run these commands from the project root. The isolated test server uses AsyncSSH and bcrypt to generate temporary Ed25519, RSA and ECDSA keys, including an encrypted OpenSSH key. The app itself has no Python dependency.
+
+```sh
+python3 -m venv .build/tmp/ssh-test-env
+.build/tmp/ssh-test-env/bin/python -m pip install asyncssh bcrypt
+bash scripts/test-ssh.sh
+```
+
+The fixture starts an in-memory SSH host on a random IPv4 loopback port. It echoes terminal bytes and serves a temporary SFTP directory. It never starts a shell, changes system Remote Login settings or opens user credentials. Tests cover host identity, refusal before authentication, password and key login, incorrect passphrases, terminal input and resizing, file integrity, recursive transfers, cancellation, quarantine and overwrite protection. On Apple silicon, `bash scripts/test-ssh.sh bash scripts/ui-check.sh` also exercises SSH and SFTP in the preview windows. Run this separately from all other loopback tests.
+
+On Apple silicon, run `bash scripts/test-ssh.sh --vnc` in a graphical session to test VNC through the SSH fixture. The preview verifies that a forwarded channel carries the desktop to Metal and returns keyboard input to the VNC server. It also checks that the session ends when the server closes the connection.
+
+On Apple silicon, run `bash scripts/test-ssh.sh --timing` in a graphical session after building the app to measure typing latency. The preview sends 40 individual characters to the loopback server. The server waits 26 ms before echoing each character. Set `WINVELA_TEST_SSH_ECHO_MS=0` to remove this delay. The report separates the round trip to the fixture from the time to the next completed draw. Physical display latency is outside the measurement.
 
 ## Troubleshooting
 

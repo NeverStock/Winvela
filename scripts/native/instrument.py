@@ -154,3 +154,35 @@ if 'clip_test_mouse(' not in s:
 # physical input. Force plain stereo PCM and look for the test device's packet.
 from audio_peer import instrument_audio
 instrument_audio()
+
+# Enable simulation of a consenting or refusing Windows participant only on
+# the loopback-only test server. No service is installed.
+assistance = Path("src/freerdp-3.35.0/server/Sample/sfreerdp.c")
+probe = assistance.read_text()
+if "assistance pointer" not in probe:
+    for name, report in [
+        ("mouse", r'fprintf(stderr,"assistance pointer %04x %u %u\n",flags,x,y);'),
+        ("keyboard", r'fprintf(stderr,"assistance key %u %s\n",code,(flags & KBD_FLAGS_RELEASE) ? "up":"down");'),
+    ]:
+        i=probe.index("{",probe.index("static BOOL tf_peer_"+name+"_event("))+1
+        probe=probe[:i]+'\n    if (getenv("WINVELA_TEST_ASSISTANCE")) '+report+probe[i:]
+    assistance.write_text(probe)
+if "test_assistance_activated" not in probe:
+    start = "WINPR_ATTR_NODISCARD\nstatic BOOL tf_peer_activate(freerdp_peer* client)"
+    assert probe.count(start)==1 and probe.count("context->activated = TRUE;")==1
+    probe=probe.replace(start,'#include "../../../../assistance_peer.h"\n'+start)
+    probe=probe.replace("context->activated = TRUE;","context->activated = TRUE;\n    if (!test_assistance_activated(client)) return FALSE;")
+    probe=probe.replace("if (WTSVirtualChannelManagerIsChannelJoined(context->vcm, ENCOMSP_SVC_CHANNEL_NAME))",
+                        'if (!getenv("WINVELA_TEST_ASSISTANCE") && WTSVirtualChannelManagerIsChannelJoined(context->vcm, ENCOMSP_SVC_CHANNEL_NAME))')
+    assistance.write_text(probe)
+probe = assistance.read_text()
+if "client->local = FALSE; /* Keep test encryption */" not in probe:
+    anchor = "rc = client->Initialize(client);"
+    assert probe.count(anchor)==1
+    assistance.write_text(probe.replace(anchor, 'if (getenv("WINVELA_TEST_ASSISTANCE")) client->local = FALSE; /* Keep test encryption */\n    '+anchor))
+
+probe = assistance.read_text()
+if "test_assistance_selector" not in probe:
+    anchor = "if (!test_peer_init(client))"
+    assert probe.count(anchor)==1
+    assistance.write_text(probe.replace(anchor, 'if ((getenv("WINVELA_TEST_ASSISTANCE") && !test_assistance_selector(client)) || !test_peer_init(client))'))

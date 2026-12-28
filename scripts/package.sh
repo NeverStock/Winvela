@@ -38,6 +38,7 @@ iconset="$(mktemp -d "$ROOT/tmp/icons.XXXXXX")/Winvela.iconset"
 iconutil -c icns "$iconset" -o "$bundle/Resources/Winvela.icns"
 python3 scripts/notices.py "$ROOT" "$bundle/Resources/Notices.txt"
 cp docs/guide.md "$bundle/Resources/README.md"
+cp docs/mcp.md "$bundle/Resources/"
 cp LICENSE "$bundle/Resources/"
 python3 scripts/check-locales.py
 cp -R mac/Locales/*.lproj "$bundle/Resources/"

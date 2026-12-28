@@ -1,7 +1,8 @@
 mod library;
+mod mcp;
 mod profile;
 mod session;
-use library::{Library, Record, Ret, Secret, SCALES};
+use library::{Library, Protocol, Record, Ret, Secret, SCALES};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use session::{Action, Context, Profile, Session, State, Upload};
@@ -13,6 +14,7 @@ use std::{
 
 struct Live {
     target: Record,
+    tunnel_profile: Option<Record>,
     s: Session,
 }
 pub struct Core {
@@ -26,6 +28,8 @@ pub struct Core {
 // The UI never gets a Keychain identifier or a saved password.
 #[derive(Serialize, Deserialize)]
 struct Pc {
+    #[serde(default)]
+    kind: Protocol,
     id: String,
     name: String,
     host: String,
@@ -41,9 +45,14 @@ struct Pc {
     #[serde(default)]
     audio: library::Audio,
     remember: bool,
+    #[serde(default, rename = "privateKey", skip_serializing_if = "Option::is_none")]
+    private_key: Option<PathBuf>,
+    #[serde(default, rename = "sshTunnel", skip_serializing_if = "Option::is_none")]
+    ssh_tunnel: Option<String>,
 }
 fn pc(r: &Record) -> Pc {
     Pc {
+        kind: r.kind,
         id: r.id.clone(),
         name: r.name.clone(),
         host: r.host.clone(),
@@ -57,6 +66,8 @@ fn pc(r: &Record) -> Pc {
         udp: r.udp,
         audio: r.audio,
         remember: r.key.is_some(),
+        private_key: r.private_key.clone(),
+        ssh_tunnel: r.ssh_tunnel.clone(),
     }
 }
 impl Pc {
@@ -66,6 +77,17 @@ impl Pc {
         } else {
             lib.book.find(&self.id).ok_or("error.profile")?.clone()
         };
+        // Imports are RDP only. Changing protocols requires a new profile.
+        if (new && self.kind != Protocol::Rdp)
+            || (!new && !self.id.is_empty() && r.kind != self.kind)
+        {
+            return Err("error.settings".into());
+        }
+        r.kind = self.kind;
+        r.private_key = self.private_key;
+        if !r.valid_identity() {
+            return Err("error.sshPrivateKey".into());
+        }
         let (host, port) = profile::endpoint(&self.host)?;
         r.port = port
             .or_else(|| self.port.trim().parse().ok())
@@ -76,16 +98,33 @@ impl Pc {
             r.name = host.clone()
         }
         r.host = host;
-        r.user = self.user.trim().to_owned();
+        r.ssh_tunnel = self.ssh_tunnel;
+        if let Some(id) = &r.ssh_tunnel {
+            let ssh = lib.book.find(id).ok_or("error.vncTunnelProfile")?;
+            if r.kind != Protocol::Vnc || ssh.kind != Protocol::Ssh ||
+                !r.host.eq_ignore_ascii_case(&ssh.host) || ssh.user.is_empty() ||
+                (ssh.key.is_none() && ssh.private_key.is_none()) {
+                return Err("error.vncTunnelProfile".into());
+            }
+        }
         r.folder = self.folder.trim().to_owned();
-        if !SCALES.contains(&self.scale) || !Record::valid_size(self.size) || r.user.contains('\0')
+        r.separate = self.separate;
+        if r.kind != Protocol::Vnc {
+            r.user = self.user.trim().to_owned();
+            if r.user.contains('\0') {return Err("error.user".into());}
+        }
+        if r.kind != Protocol::Rdp {
+            r.fit_window = false;
+            r.udp = false;
+            return Ok(r);
+        }
+        if !SCALES.contains(&self.scale) || !Record::valid_size(self.size)
         {
             return Err("error.settings".into());
         }
         r.scale = self.scale;
         r.size = self.size;
         r.fit_window = self.fit;
-        r.separate = self.separate;
         r.udp = self.udp;
         // An imported profile must not opt the user into either audio stream.
         r.audio = if new {
@@ -110,6 +149,19 @@ impl Drop for Core {
     }
 }
 impl Core {
+    fn tunnel(&self, id: &str) -> Ret<session::Tunnel> {
+        let ssh = self.store.book.find(id).ok_or("error.vncTunnelProfile")?;
+        let pin = self.store.certificate(ssh)?.ok_or("error.vncTunnelKey")?;
+        let password = if ssh.private_key.is_some() {
+            Secret::default()
+        } else {
+            ssh.secret()?
+        };
+        Ok(session::Tunnel {
+            port: ssh.port, pin, user: ssh.user.clone(),
+            private_key: ssh.private_key.clone(), password,
+        })
+    }
     // Stop all connections first. Even previously disconnected workers must
     // finish vk_free before the process tears down WinPR's global state.
     fn shutdown(&mut self) {
@@ -137,24 +189,37 @@ impl Core {
                 .store
                 .folder(v["old"].as_str(), field(&v, "name")?.trim())?,
             "delete" => self.store.remove(field(&v, "profile")?)?,
-            "save" | "connect" => {
-                let item = parse_pc(&v["pc"])?;
-                let remember = item.remember;
+            "save" | "connect" | "connectSaved" => {
+                let approved = op == "connectSaved";
+                let op = if approved { "connect" } else { op };
+                let item = if approved {
+                    if !pass.is_empty() { return Err("error.settings".into()); }
+                    pc(self.store.book.find(field(&v, "profile")?).ok_or("error.profile")?)
+                } else {parse_pc(&v["pc"])?};
+                let remember = item.remember && item.private_key.is_none();
                 let mut r = item.record(&self.store, false)?;
+                let tunnel = if op == "connect" {
+                    r.ssh_tunnel.as_deref().map(|id| self.tunnel(id)).transpose()?
+                } else { None };
                 let old = self.store.book.find(&r.id);
                 let stored =
                     old.filter(|saved| saved.key.is_some() && saved.target_eq(&r) && remember);
                 let mut password = Secret::new(pass.to_owned());
                 if op == "connect" {
-                    if r.user.is_empty() {
+                    if r.kind != Protocol::Vnc && r.user.is_empty() {
                         return Err("error.user".into());
                     }
-                    if pass.is_empty() {
+                    if pass.is_empty() && r.private_key.is_none() {
                         password = stored.ok_or("error.password")?.secret()?;
                     }
                 }
+                if r.kind == Protocol::Vnc && !password.is_empty() {
+                    session::validate_vnc_password(&password)?;
+                }
+                if approved && old != Some(&r) {return Err("error.modified".into());}
                 if op == "save" || (remember && (!pass.is_empty() || old != Some(&r))) {
-                    r = self.store.save(r, remember, pass)?;
+                    let saved_password = if remember { pass } else { "" };
+                    r = self.store.save(r, remember, saved_password)?;
                 }
                 result["pc"] = json!(pc(&r));
                 if op == "connect" {
@@ -167,13 +232,15 @@ impl Core {
                         r.size
                     };
                     self.next += 1;
-                    let s = Session::start(
+                    let s = Session::start_with_tunnel(
                         self.gui,
                         Profile {
+                            kind: r.kind,
                             pin: self.store.certificate(&r)?,
                             host: r.host.clone(),
                             port: r.port,
                             user: r.user.clone(),
+                            private_key: r.private_key.clone(),
                             password,
                             size,
                             scale: r.scale,
@@ -183,8 +250,11 @@ impl Core {
                             live_audio: r.audio.live,
                             microphone: r.audio.microphone && v["allowMicrophone"] == true,
                         },
+                        tunnel,
                     );
-                    self.live.insert(self.next, Live { target: r, s });
+                    let tunnel_profile = r.ssh_tunnel.as_deref()
+                        .and_then(|id| self.store.book.find(id)).cloned();
+                    self.live.insert(self.next, Live { target: r, tunnel_profile, s });
                     result["id"] = json!(self.next);
                 }
             }
@@ -197,6 +267,12 @@ impl Core {
                     records.push(r);
                 }
                 result["count"] = json!(self.store.import(records)?);
+            }
+            "sftp" => {
+                let live=self.live.get(&id).ok_or("error.closed")?;
+                if live.target.kind!=Protocol::Sftp {return Err("error.settings".into());}
+                live.s.sftp_request(&v)?;
+                return Ok(result);
             }
             "audio" => {
                 let session = &self.live.get(&id).ok_or("error.closed")?.s;
@@ -246,8 +322,20 @@ impl Core {
                 self.live.retain(|&id,l|{
                     l.s.poll();
                     let (frames,udp,rtt)=l.s.stats();
-                    let mut row=json!({"id":id,"name":l.target.name,"address":l.target.address(),"scale":l.target.scale,
+                    let mut row=json!({"id":id,"kind":l.target.kind,"name":l.target.name,"address":l.target.address(),"scale":l.target.scale,
                         "fit":l.target.fit_window,"frames":frames,"udp":udp,"rtt":rtt,"audio":l.s.audio()});
+                    // Do not grant an edited, unsaved destination the authority of a saved profile.
+                    if let Some(saved) = self.store.book.find(&l.target.id) {
+                        let same_tunnel = l.tunnel_profile.as_ref().is_none_or(|original| {
+                            self.store.book.find(&original.id).is_some_and(|current| {
+                                current.target_eq(original) && current.private_key == original.private_key
+                            })
+                        });
+                        if same_tunnel && saved.target_eq(&l.target) && saved.private_key == l.target.private_key {
+                            row["profileId"] = json!(saved.id);
+                        }
+                    }
+                    if l.target.ssh_tunnel.is_some() {row["tunneled"]=json!(true);}
                     row["state"]=match &l.s.state{
                         State::Connecting=>json!("waiting"),
                         State::Active=>json!("active"),
@@ -265,12 +353,17 @@ impl Core {
             }
             _ => return Err("error.generic".into()),
         }
-        if let Ok(pins) = self.store.certificates() {
-            let known: BTreeMap<_, _> = self.store.book.items.iter().filter_map(|pc| {
-                pins.get(&pc.address().to_ascii_lowercase()).map(|fp| (&pc.id, fp))
-            }).collect();
-            result["pins"] = json!(known);
-        }
+        let certs = self.store.certificates().unwrap_or_default();
+        let hosts = self.store.host_keys().unwrap_or_default();
+        let known: BTreeMap<_, _> = self.store.book.items.iter().filter_map(|pc| {
+            let keys = match pc.kind {
+                Protocol::Vnc => return None,
+                Protocol::Rdp => &certs,
+                Protocol::Ssh | Protocol::Sftp => &hosts,
+            };
+            keys.get(&pc.address().to_ascii_lowercase()).map(|fp| (&pc.id, fp))
+        }).collect();
+        result["pins"] = json!(known);
         result["items"] = json!(self.store.book.items.iter().map(pc).collect::<Vec<_>>());
         result["folders"] = json!(self.store.book.folders);
         result["warning"] = json!(std::mem::take(&mut self.store.warning));
@@ -362,6 +455,29 @@ pub unsafe extern "C" fn vc_upload(
     if let Some(l) = (*core).live.get(&id) {
         l.s.upload(target, copy, full != 0)
     }
+}
+// Raw terminal bytes must not pass through a C string or a JSON conversion.
+#[no_mangle]
+pub unsafe extern "C" fn vc_ssh_input(core:*const Core,id:u64,bytes:*const u8,len:usize)->bool {
+    let Some(live)=(*core).live.get(&id) else {return false};
+    live.target.kind==Protocol::Ssh && !bytes.is_null() && len<=8*1024*1024 &&
+        live.s.ssh_input(std::slice::from_raw_parts(bytes,len))
+}
+#[no_mangle]
+pub unsafe extern "C" fn vc_ssh_resize(core:*const Core,id:u64,cols:u32,rows:u32){
+    if let Some(live)=(*core).live.get(&id).filter(|l|l.target.kind==Protocol::Ssh){
+        live.s.resize([cols.clamp(1,4096),rows.clamp(1,4096)]);
+    }
+}
+#[no_mangle]
+pub unsafe extern "C" fn vc_ssh_output(core:*const Core,id:u64,len:*mut usize)->*mut u8 {
+    let Some(bytes)=(*core).live.get(&id).and_then(|l|l.s.ssh_output()) else {return std::ptr::null_mut()};
+    *len=bytes.len();
+    Box::into_raw(bytes.into_boxed_slice()).cast()
+}
+#[no_mangle]
+pub unsafe extern "C" fn vc_ssh_free(data:*mut u8,len:usize){
+    drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(data,len)));
 }
 #[no_mangle]
 pub unsafe extern "C" fn vc_input(core: *const Core, id: u64, k: u32, code: u32, x: u32, y: u32) {
@@ -506,6 +622,47 @@ mod tests {
         std::fs::remove_dir_all(path).unwrap();
     }
     #[test]
+    fn vnc_profile_round_trip_and_legacy_compatibility() {
+        let path = std::env::temp_dir().join(Record::default().id);
+        let mut c = core(path.clone());
+        let mut draft = pc(&Record::default());
+        draft.id.clear();
+        draft.host = "lab.example".into();
+        draft.port = "5900".into();
+        draft.user = "tester".into();
+        draft.audio.live = true;
+        let mut legacy = json!(draft);
+        legacy.as_object_mut().unwrap().remove("kind");
+        let rdp = c.request(json!({"op":"save","pc":legacy}), "").unwrap()["pc"].clone();
+        assert_eq!(rdp["kind"], "rdp");
+        let file = path.join("connections-v1.json");
+        let original = std::fs::read(&file).unwrap();
+        assert!(!String::from_utf8_lossy(&original).contains("kind"));
+        let mut changed = rdp.clone();
+        changed["kind"] = json!("vnc");
+        assert!(c.request(json!({"op":"connect","pc":changed}), "sample").is_err());
+        draft.kind = Protocol::Vnc;
+        draft.separate = true;
+        assert!(c.request(json!({"op":"connect","pc":draft}), "").is_err());
+        assert!(c.request(json!({"op":"save","pc":draft}), "passwordTooLong").is_err());
+        let vnc = c.request(json!({"op":"save","pc":draft}), "sample").unwrap()["pc"].clone();
+        assert_eq!(vnc["user"], "");
+        assert_eq!(vnc["fit"], false);
+        assert_eq!(vnc["udp"], false);
+        assert_eq!(vnc["audio"]["live"], false);
+        assert_eq!(vnc["separate"], true);
+        assert_eq!(original, std::fs::read(&file).unwrap());
+        assert!(!std::fs::read_to_string(path.join("vnc-v1.json")).unwrap().contains("sample"));
+        let mut reopened = core(path.clone());
+        let list = reopened.request(json!({"op":"list"}),"").unwrap();
+        assert_eq!(list["items"],json!([rdp,vnc]));
+        assert!(!reopened.store.book.items[0].target_eq(&reopened.store.book.items[1]));
+        c.request(json!({"op":"delete","profile":vnc["id"]}), "").unwrap();
+        assert!(reopened.request(json!({"op":"save","pc":vnc}), "").is_err());
+        assert_eq!(core(path.clone()).store.book.items.len(),1);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+    #[test]
     fn ui_round_trip() {
         let path = std::env::temp_dir().join(Record::default().id);
         let mut c = core(path.clone());
@@ -628,3 +785,6 @@ pub unsafe extern "C" fn vc_file_status(
         .get(&id)
         .map_or(0, |l| l.s.file_status(progress))
 }
+
+#[cfg(test)]
+mod ssh_tests;

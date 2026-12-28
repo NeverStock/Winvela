@@ -1,0 +1,120 @@
+#if PREVIEW
+import AppKit
+// Local sample server, a throwaway preferences suite and a fresh library.
+// No automation switches or auto-approval hooks in the release build.
+extension Application {
+    func checkMCP() async {
+        let root=URL(fileURLWithPath:directory)
+        func signal(_ name:String) {try! Data().write(to:root.appendingPathComponent(name))}
+        func waitFor(_ name:String) async {
+            for _ in 0..<500 {
+                if FileManager.default.fileExists(atPath:root.appendingPathComponent(name).path) {return}
+                await delay(0.05)
+            }
+            check(false,"MCP driver timeout "+name)
+        }
+        agents.start()
+        check(!agents.enabled && agents.shared.isEmpty && m.computers.isEmpty,"agent access defaults off")
+        m.pc=PC(name:"Private",host:"127.0.0.1",port:"33967",user:"private-login")
+        m.save()
+        await loopback("Studio",false)
+        let profile=m.pc
+        agents.setEnabled(true)
+        check(agents.enabled,"local MCP socket")
+        agents.share(profile,true)
+        var edited=profile
+        edited.host="example.invalid"
+        check(agents.includes(profile) && !agents.includes(edited),"permission tied to destination")
+        let prefs=openPreferences(win)
+        prefs.agentSettings()
+        await delay(0.35)
+        if let sheet=prefs.attachedSheet {
+            await snapshot("mcp-settings",window:sheet)
+            prefs.endSheet(sheet)
+        } else {check(false,"MCP Settings sheet")}
+        await delay(0.25)
+        prefs.performClose(nil)
+        front(win)
+        agents.simulateDecision=false
+        signal("ready")
+        await waitFor("accept")
+        agents.simulateDecision=true
+        signal("allowed")
+        await waitFor("controlled")
+        if let grant=agents.grant {
+            check(m.clipboard.agentSession==m.current?.id && m.clipboard.status==0,"RDP clipboard suspended for agent")
+            check(!grant.expired(at:.now) && grant.expired(at:.now + .seconds(301)),"idle expiry")
+            grant.idle = .now + .seconds(1200)
+            check(grant.expired(at:.now + .seconds(901)),"absolute expiry")
+        } else {check(false,"MCP grant")}
+        check(agents.previewStopButton?.window?.isVisible==true,"floating Stop button visible")
+        agents.previewStopButton?.performClick(nil)
+        check(agents.grant==nil,"Stop button revokes control")
+        check(m.clipboard.agentSession==nil && m.clipboard.enabled,"clipboard preference preserved")
+        signal("stopped")
+        await waitFor("disconnected")
+        for _ in 0..<40 where agents.grant != nil {await delay(0.05)}
+        check(agents.grant==nil,"agent exit revokes control")
+        if let port=ProcessInfo.processInfo.environment["WINVELA_TEST_VNC_PORT"] {
+            library()
+            m.pc=PC(kind:.vnc,name:"Desktop",host:"127.0.0.1",port:port,fit:false,separate:true,udp:false)
+            m.save()
+            m.password="sample"
+            m.save(connect:true)
+            for _ in 0..<100 where windows.values.first?.desktop.canvas.texture==nil {await delay(0.05)}
+            check(windows.values.first?.desktop.canvas.remoteSize==CGSize(width:960,height:600),"VNC agent fixture")
+            agents.share(m.pc,true)
+            signal("vnc")
+            await waitFor("vncDone")
+            for _ in 0..<60 where !windows.isEmpty {await delay(0.05)}
+            check(windows.isEmpty,"VNC closed by sample peer")
+            if let sshPort=ProcessInfo.processInfo.environment["WINVELA_TEST_SSH_PORT"],
+               let key=ProcessInfo.processInfo.environment["WINVELA_TEST_SSH_KEY"] {
+                for kind in [DesktopProtocol.ssh,.sftp] {
+                    m.pc=PC(kind:kind,name:"Demo "+kind.title,host:"127.0.0.1",port:sshPort,user:"unit",
+                            fit:false,separate:true,udp:false,privateKey:key)
+                    m.save()
+                    check(!m.pc.id.isEmpty,"prepared "+kind.title)
+                    agents.share(m.pc,true)
+                }
+                signal("ssh")
+                await waitFor("sshDone")
+                if let files=sshPanels.values.compactMap({$0.files}).first {
+                    for _ in 0..<60 where files.previewPath==nil {await delay(0.05)}
+                    check(files.previewPath=="/folder","release cancels SFTP picker")
+                } else {check(false,"missing SFTP browser")}
+            }
+            if let id=m.sessions.first(where:{$0.kind == .rdp})?.id {showSession(id)}
+        }
+        if let pin=ProcessInfo.processInfo.environment["WINVELA_RA_PREVIEW_PIN"] {
+            let xml="<UPLOADINFO TYPE=\"Escalated\"><UPLOADDATA USERNAME=\"Sample\" LHTICKET=\"\(String(repeating:"0",count:32))\" PassStub=\"e4=3CiFuM6h2qH\" DtStart=\"\(Int(Date().timeIntervalSince1970)-1)\" DtLength=\"60\" RCTICKETENCRYPTED=\"1\" /></UPLOADINFO>"
+            let invitation=try! AssistanceInvitation(data:Data(xml.utf8))
+            let endpoint=AssistanceInvitation.Endpoint("127.0.0.1",33968,transportSessionID:1440550163)!
+            let details=AssistanceInvitation.Details(endpoints:[endpoint],fingerprint:pin,sessionID:"fixture")
+            let viewer=try! AssistanceViewer(invitation,details,endpoint,"4X638PTVZTKZ")
+            showViewer(viewer)
+            for _ in 0..<100 where viewer.image==nil {await delay(0.05)}
+            check(viewer.canRequest,"MSRA viewer starts without input")
+            agents.share(viewer,true)
+            signal("assistance")
+            await waitFor("viewOnly")
+            viewer.requestControl()
+            for _ in 0..<80 where !viewer.controlCurrent {await delay(0.05)}
+            check(viewer.controlCurrent,"MSRA peer grants control independently")
+            signal("interact")
+            await waitFor("interacted")
+            viewer.endControl()
+            for _ in 0..<80 where !viewer.canRequest {await delay(0.05)}
+            signal("revoked")
+            await waitFor("msraDone")
+            check(agents.grant==nil && viewer.image != nil,"MSRA hand-back invalidates MCP without ending view")
+            viewer.close()
+        }
+        agents.setEnabled(false)
+        await delay(0.2)
+        signal("disabled")
+        await waitFor("done")
+        check(m.computers.count>=2 && m.current?.state=="active","stop retains the user's RDP session")
+    }
+}
+#endif

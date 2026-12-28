@@ -147,6 +147,11 @@ static UINT test_ask_file(CliprdrServerContext* c,UINT32 stream,UINT32 offset){
 static UINT test_receive_file(CliprdrServerContext* c,const CLIPRDR_FILE_CONTENTS_RESPONSE* r){
     const UINT64 size=TEST_FILE_BYTES;
     if(!(r->common.msgFlags&CB_RESPONSE_OK) || !r->requestedData) return ERROR_INVALID_DATA;
+    if(r->streamId==77) {
+        if(r->cbRequested!=sizeof(menu_file) || memcmp(r->requestedData,menu_file,sizeof(menu_file)))return ERROR_INVALID_DATA;
+        fprintf(stderr,"verified file relayed between desktops\n");
+        return clip_test_announce(c,13);
+    }
     if(r->streamId==99) {
         if(r->cbRequested!=4 || memcmp(r->requestedData,"TAIL",4))return ERROR_INVALID_DATA;
         testPeerContext* p=c->custom;

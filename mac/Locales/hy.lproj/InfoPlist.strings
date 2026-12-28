@@ -1,2 +1,2 @@
-"NSLocalNetworkUsageDescription" = "Ուղիղ RDP միացում ձեր նշած համակարգչին։";
+"NSLocalNetworkUsageDescription" = "Ընտրած համակարգչին կամ սերվերին անմիջապես միանալու համար անհրաժեշտ է տեղային ցանցի հասանելիություն։";
 "NSMicrophoneUsageDescription" = "Այս Mac-ի խոսափողի ձայնն ընտրված Windows համակարգչին փոխանցելու համար։";

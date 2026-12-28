@@ -1,2 +1,2 @@
-"NSLocalNetworkUsageDescription" = "通过 RDP 直接连接到你指定的电脑。";
+"NSLocalNetworkUsageDescription" = "直接连接到你在本地网络中选择的电脑或服务器。";
 "NSMicrophoneUsageDescription" = "将此 Mac 的麦克风音频发送到选定的 Windows 电脑。";

@@ -11,7 +11,11 @@ os.chdir(ROOT)
 
 def source_files():
     if Path(".git").exists():
-        paths = subprocess.check_output(["git", "ls-files", "-z"])
+        # Include new sources and linked guides when checking a worktree
+        # before the first commit of a feature. Keep all tracked files.
+        paths = subprocess.check_output([
+            "git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"
+        ])
         return {Path(os.fsdecode(p)) for p in paths.split(b"\0") if p}
     files = set()
     for directory, dirs, names in os.walk("."):
@@ -26,7 +30,7 @@ files = source_files()
 private_path = re.compile(
     r"(^|/)(\.build|target|dist|qa|[^/]*\.app)(/|$)|"
     r"(^|/)(\.env(\..*)?|design-qa\.md|[^/]*-v\d+\.json)$|"
-    r"\.(rdp|pem|p12|pfx|cer|key|crt|der|keychain(-db)?|sam|pcap(ng)?|"
+    r"\.(rdp|msrcincident|pem|p12|pfx|cer|key|crt|der|keychain(-db)?|sam|pcap(ng)?|"
     r"mobileprovision|provisionprofile|dmg|pkg|zip|log)$", re.I
 )
 private_text = re.compile(

@@ -9,6 +9,8 @@ final class SettingsWindow: NSWindow {
     private var lastDenied = false
     let language = NSPopUpButton(frame: .zero, pullsDown: false)
     let sharing = NSSwitch()
+    private let agentLabel = NSTextField(labelWithString: "")
+    private let agentButton = NSButton(title: "MCP…", target: nil, action: nil)
     let updateSwitch = NSSwitch()
     private let updateLabel = NSTextField(labelWithString: "")
     private let updateHint = NSTextField(wrappingLabelWithString: "")
@@ -58,6 +60,10 @@ final class SettingsWindow: NSWindow {
         addRow("globe", labels: [languageLabel], control: language)
         addRow("doc.on.clipboard", labels: [shareLabel,hint,channel], control: sharing)
         addRow("arrow.triangle.2.circlepath", labels: [updateLabel,updateHint], control: updateSwitch)
+        agentButton.target = self
+        agentButton.action = #selector(agentSettings)
+        agentButton.bezelStyle = .rounded
+        addRow("network", labels: [agentLabel], control: agentButton)
         localize()
         center()
     }
@@ -100,6 +106,8 @@ final class SettingsWindow: NSWindow {
 
     func localize() {
         title = L("settings")
+        agentLabel.stringValue=L("mcpTitle")
+        agentButton.setAccessibilityLabel(L("mcpTitle")+" MCP")
         languageLabel.stringValue = L("language")
         language.setAccessibilityLabel(languageLabel.stringValue)
         language.removeAllItems()
@@ -164,6 +172,10 @@ final class SettingsWindow: NSWindow {
         }
     }
 
+    @objc func agentSettings() {
+        guard attachedSheet==nil else {return}
+        presentAgentSettings(app)
+    }
     @objc private func chooseLanguage() {
         guard let tag = language.selectedItem?.representedObject as? String else { return }
         app.applyLanguage(tag)

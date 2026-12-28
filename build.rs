@@ -13,16 +13,22 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=native/bridge.c");
     println!("cargo:rerun-if-changed=native/audio.h");
+    println!("cargo:rerun-if-changed=native/assistance.h");
+    println!("cargo:rerun-if-changed=native/assistance_view.c");
+    println!("cargo:rerun-if-changed=native/assistance_control.h");
+    println!("cargo:rerun-if-changed=mac/Bridge.h");
     println!("cargo:rerun-if-changed=native/certificate.m");
     println!("cargo:rerun-if-changed=native/permission.m");
     println!("cargo:rustc-link-lib=framework=AVFoundation");
     println!("cargo:rerun-if-changed=native/clipboard.h");
     println!("cargo:rerun-if-env-changed=WINVELA_PREFIX");
+    println!("cargo:rerun-if-changed=native/mcp.m");
     println!("cargo:rerun-if-changed=native/vault.m");
     println!("cargo:rerun-if-changed=native/keychain/Protocol.h");
     println!("cargo:rustc-link-lib=framework=Security");
     cc::Build::new()
         .file("native/vault.m")
+        .file("native/mcp.m")
         .file("native/certificate.m")
         .file("native/permission.m")
         .flag("-fobjc-arc")
@@ -30,6 +36,7 @@ fn main() {
     println!("cargo:rustc-link-lib=framework=AppKit");
     cc::Build::new()
         .file("native/bridge.c")
+        .file("native/assistance_view.c")
         .define(
             "WINVELA_AUDIO_PROBE",
             if env::var_os("CARGO_FEATURE_AUDIO_PROBE").is_some() {

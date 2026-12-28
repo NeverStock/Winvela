@@ -1,2 +1,2 @@
-"NSLocalNetworkUsageDescription" = "Для подключения по RDP к компьютеру, адрес которого вы ввели.";
+"NSLocalNetworkUsageDescription" = "Для прямого подключения к выбранному компьютеру или серверу в локальной сети.";
 "NSMicrophoneUsageDescription" = "Для передачи звука с микрофона Mac на выбранный компьютер Windows.";

@@ -9,6 +9,53 @@
 
 Use **Import** to select connections from Windows App or `.rdp` files. You can also drag files onto the form. Review addresses and accounts before saving. Imported passwords are discarded. RemoteApp and RD Gateway profiles are skipped. If Windows App export is unavailable, use `.rdp` files instead.
 
+## Remote Assistance
+
+**File → Check Windows Invitation…**
+
+Choose a single encrypted version 2 `.msrcIncident` file and enter the invitation password. The local check shows the addresses and expected fingerprint without making a connection or saving your password.
+
+For SHA-2 invitations, choose one address on a trusted network or VPN and click **Request View**. The screen stays blank until the Windows user approves viewing. Viewing alone does not give you control.
+
+To use the mouse and keyboard, click **Request Control** and wait for the Windows user to approve the second prompt. If the user declines or takes control back, you can keep watching. Click **Stop Control** or press **Esc** to return to viewing. If the request times out after 60 seconds, reconnect before trying again. Close the window to end the session.
+
+This experimental feature has been tested on one Windows 11 PC. It does not share the clipboard, files, audio or microphone.
+
+## VNC
+
+**⌘N** → **Protocol** → **VNC**
+
+Enter the server address, port (usually 5900) and a dedicated VNC password of 1–8 printable ASCII characters. No user name is required.
+
+The server sets the resolution. Winvela scales the desktop to fit the window. Audio and shared clipboard are available only with RDP. To send plain text from your Mac, choose **Edit → Paste as Keystrokes**.
+
+Direct VNC does not encrypt the session. Use a trusted network or VPN.
+
+For **SSH tunnel**, first connect to SSH on the same computer and verify and remember its host key. Select that saved SSH profile in the VNC editor. Use a saved SSH password or a private key that does not require a passphrase. Enter the separate VNC password and the VNC port. Winvela opens a channel to 127.0.0.1 on the SSH server, closes it with the desktop and never falls back to direct VNC. Configure the VNC server for loopback access only.
+
+## SSH and SFTP
+
+Press **⌘N** and choose **SSH** for the built-in terminal or **SFTP** to browse files. Create a separate profile for each protocol. Enter the server address, port (usually 22) and user name. Choose how to sign in under **Authentication**.
+
+- **Password** is the default. Enter the server password and optionally turn on **Save credentials in Keychain**. SSH and SFTP store passwords separately.
+- For **Private key**, click **Choose key…** and select your private key file, often in the hidden `~/.ssh` folder. A `.pub` file contains the public key. For an encrypted key, enter its passphrase each time you connect. Saving a profile records only the key’s path. Winvela never saves the passphrase.
+
+Click **Connect**. Verify the server key’s SHA-256 fingerprint with the administrator over a trusted channel. Choose **Remember and connect** to trust this key for both SSH and SFTP at the same address and port. If the key changes, verify the new fingerprint before accepting it. Cancel if you cannot confirm it.
+
+In the **SSH** terminal, Winvela waits for the server to echo the first character on each line, then previews subsequent keystrokes immediately. Remote programs can hide input without warning. Use the keyboard button in the session toolbar to turn off the preview before typing secrets. The setting lasts for the current session.
+
+In **SFTP**, double-click a folder to open it or press **⌘↑** to go up one level. Click **Upload** to pick files and folders on your Mac for the current server folder. To download, select items on the server, click **Download** and choose a folder on your Mac. Hold **⌘** to select individual items or **Shift** to select a range.
+
+Transfers in both directions include all subfolders, even empty ones. Exclude symbolic links and special files. Choose a destination with no matching names. Winvela does not overwrite existing items. You can check the transfer speed and remaining time or cancel the transfer.
+
+## Use an AI agent
+
+Open **Settings** (⌘,) → **AI Agents** → **MCP…**. Turn on MCP, select the connections to share and copy the Codex or JSON configuration into your client. Keep Winvela open. Ask the agent to list sessions and approve only requests you started. New connections require a separate decision.
+
+Approving control lets the agent see and interact with one visible remote desktop, SSH terminal or SFTP browser. Remote Assistance also requires the Windows participant's approval. The agent can run commands. Its provider may receive screen content, terminal output and file names. Choose local files and folders yourself in the Mac picker.
+
+Use the floating **Stop** button to take back control without disconnecting. Control expires after 5 minutes idle or 15 minutes total. Disable MCP to revoke list access too. See the [MCP guide](mcp.md) for setup examples and all 14 tools.
+
 ## Work with several desktops
 
 Click the floating window button to reveal the toolbar. Drag the button to move it. The sidebar icon lists running sessions and connections. Use **Hide** to collapse the toolbar or pin it to reserve space above the desktop.
@@ -60,4 +107,4 @@ Finish your sessions and quit Winvela normally. The new version takes effect the
 
 ## Local data
 
-Profiles, account names, settings and certificate fingerprints live in `~/Library/Application Support/Winvela/`. Window placement uses the `local.winvela.rdp` preferences domain. Saved passwords use macOS Keychain through the embedded Winvela Access service. A Keychain access prompt concerns local credentials. A remote certificate prompt concerns the identity of a Windows PC.
+Profiles, account names, settings and fingerprints for RDP certificates and SSH server keys live in `~/Library/Application Support/Winvela/`. Window placement uses the `local.winvela.rdp` preferences domain. Saved passwords use macOS Keychain through the embedded Winvela Access service. A Keychain access prompt concerns local credentials. A remote certificate prompt concerns the identity of a Windows PC.

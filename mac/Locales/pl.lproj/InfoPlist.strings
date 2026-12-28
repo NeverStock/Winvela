@@ -1,2 +1,2 @@
-"NSLocalNetworkUsageDescription" = "Bezpośrednie połączenie RDP ze wskazanym komputerem.";
+"NSLocalNetworkUsageDescription" = "Bezpośrednie połączenie z wybranym komputerem lub serwerem w sieci lokalnej.";
 "NSMicrophoneUsageDescription" = "Przesyłanie dźwięku z mikrofonu tego Maca do wybranego komputera z systemem Windows.";

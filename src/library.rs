@@ -34,9 +34,37 @@ pub struct Audio {
     pub live: bool,
 }
 
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Protocol {
+    #[default]
+    Rdp,
+    Vnc,
+    Ssh,
+    Sftp,
+}
+impl Protocol {
+    pub fn ssh(self) -> bool {
+        matches!(self, Self::Ssh | Self::Sftp)
+    }
+    fn is_rdp(&self) -> bool {
+        *self == Self::Rdp
+    }
+    fn port(self) -> u16 {
+        match self {
+            Self::Rdp => 3389,
+            Self::Vnc => 5900,
+            Self::Ssh | Self::Sftp => 22,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Record {
+    // Never infer the protocol from a port. Old RDP-only lists retain their format.
+    #[serde(default, skip_serializing_if = "Protocol::is_rdp")]
+    pub kind: Protocol,
     pub id: String,
     pub name: String,
     pub host: String,
@@ -57,10 +85,18 @@ pub struct Record {
     pub audio: Audio,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    // User-selected SSH key location. The file contents and passphrase never
+    // enter the profile or the password store.
+    #[serde(skip)]
+    pub private_key: Option<PathBuf>,
+    // Only an explicit reference to an SSH profile on this same computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ssh_tunnel: Option<String>,
 }
 impl Default for Record {
     fn default() -> Self {
         Self {
+            kind: Protocol::Rdp,
             id: new_id(),
             name: String::new(),
             host: String::new(),
@@ -74,15 +110,24 @@ impl Default for Record {
             udp: true,
             audio: Audio::default(),
             key: None,
+            private_key: None,
+            ssh_tunnel: None,
         }
     }
 }
 impl Record {
+    pub fn valid_identity(&self) -> bool {
+        self.private_key.as_ref().is_none_or(|path| {
+            self.kind.ssh() && path.is_absolute() && path.file_name().is_some()
+                && path.to_str().is_some_and(|s| !s.contains(['\0', '\r', '\n']))
+        })
+    }
     pub fn target_eq(&self, b: &Self) -> bool {
-        self.host.eq_ignore_ascii_case(&b.host) && self.port == b.port && self.user == b.user
+        self.kind == b.kind && self.host.eq_ignore_ascii_case(&b.host)
+            && self.port == b.port && self.user == b.user && self.ssh_tunnel == b.ssh_tunnel
     }
     pub fn address(&self) -> String {
-        if self.port == 3389 {
+        if self.port == self.kind.port() {
             self.host.clone()
         } else if self.host.contains(':') {
             format!("[{}]:{}", self.host, self.port)
@@ -95,7 +140,15 @@ impl Record {
             && (200..=8192).contains(&h)
             && u64::from(w) * u64::from(h) <= 16_777_216
     }
-    // Never replay a stored credential to another host, port or login.
+    // Winvela Access stores a non-empty login and a secret as one pair.
+    // Classic VNC does not send a login to the server.
+    fn credential_user(&self) -> &str {
+        match self.kind {
+            Protocol::Rdp | Protocol::Ssh | Protocol::Sftp => &self.user,
+            Protocol::Vnc => "VNC",
+        }
+    }
+    // Preserve existing RDP accounts. Separate keys even for identical endpoints.
     fn account(&self) -> Option<CString> {
         let key = self.key.as_ref()?;
         let mut hash = Sha256::new();
@@ -104,6 +157,18 @@ impl Record {
             hash.update(part.as_bytes())
         }
         hash.update(self.port.to_le_bytes());
+        match self.kind {
+            Protocol::Rdp => {},
+            Protocol::Vnc => {
+                hash.update(b"winvela/vnc");
+                if let Some(id) = &self.ssh_tunnel {
+                    hash.update(b"/ssh/");
+                    hash.update(id.as_bytes());
+                }
+            }
+            Protocol::Ssh => hash.update(b"winvela/ssh"),
+            Protocol::Sftp => hash.update(b"winvela/sftp"),
+        }
         Some(CString::new(format!("{:x}", hash.finalize())).unwrap())
     }
     fn vault(&self, login_only: bool, silent: bool) -> Ret<Zeroizing<Vec<u8>>> {
@@ -140,7 +205,7 @@ impl Record {
             .ok()
             .and_then(|s| s.split_once('\0'))
             .ok_or("error.passwordMismatch")?;
-        if user != self.user || user.is_empty() || pass.is_empty() || pass.contains('\0') {
+        if user != self.credential_user() || user.is_empty() || pass.is_empty() || pass.contains('\0') {
             return Err("error.passwordMismatch".into());
         }
         Ok(Zeroizing::new(pass.to_owned()))
@@ -236,6 +301,8 @@ impl Book {
                 || !ids.insert(&r.id)
                 || r.port == 0
                 || !Self::res_ok(r)
+                || !r.valid_identity()
+                || r.ssh_tunnel.as_ref().is_some_and(|id| r.kind != Protocol::Vnc || !valid_id(id))
                 || !SCALES.contains(&r.scale)
                 || r.key.as_ref().is_some_and(|s| !valid_id(s))
                 || r.name.trim().is_empty()
@@ -252,6 +319,19 @@ impl Book {
         Record::valid_size(r.size)
     }
 }
+// Keep old clients able to read ssh-v1.json without handing them a password
+// for a profile now configured for key-only authentication.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Identity {
+    kind: Protocol,
+    host: String,
+    port: u16,
+    user: String,
+    path: PathBuf,
+    previous_password_id: Option<String>,
+}
+
 pub struct Library {
     pub book: Book,
     dir: PathBuf,
@@ -260,6 +340,10 @@ pub struct Library {
     last_fit: Option<Vec<u8>>,
     last_separate: Option<Vec<u8>>,
     last_audio: Option<Vec<u8>>,
+    last_vnc: Option<Vec<u8>>,
+    last_tunnels: Option<Vec<u8>>,
+    last_ssh: Option<Vec<u8>>,
+    last_identities: Option<Vec<u8>>,
     pub warning: String,
     blocked: bool,
 }
@@ -278,6 +362,12 @@ const AUDIO: &str = "audio-v1.json";
 const SEPARATE: &str = "separate-window-v1.json";
 const FIT: &str = "window-fit-v1.json";
 const DISPLAY: &str = "display-scales-v1.json";
+const SSH: &str = "ssh-v1.json";
+const IDENTITIES: &str = "ssh-identities-v1.json";
+const HOST_KEYS: &str = "ssh-host-keys-v1.json";
+const VNC: &str = "vnc-v1.json";
+// Older releases must never open these profiles as plain TCP.
+const TUNNELS: &str = "vnc-ssh-v1.json";
 const FILE: &str = "connections-v1.json";
 const CERTIFICATES: &str = "certificates-v1.json";
 
@@ -288,6 +378,11 @@ fn valid_fingerprint(fp: &str) -> bool {
         if i % 3 == 2 { b == b':' } else { b.is_ascii_hexdigit() && !b.is_ascii_lowercase() }
     })
 }
+fn valid_host_key(fp: &str) -> bool {
+    use base64::{engine::general_purpose::STANDARD_NO_PAD, Engine};
+    fp.strip_prefix("SHA256:").is_some_and(|v|
+        v.len() == 43 && STANDARD_NO_PAD.decode(v).is_ok_and(|digest| digest.len() == 32))
+}
 impl Library {
     pub fn open(dir: PathBuf) -> Self {
         let mut db = Self {
@@ -297,6 +392,10 @@ impl Library {
             last_fit: None,
             last_separate: None,
             last_audio: None,
+            last_vnc: None,
+            last_tunnels: None,
+            last_ssh: None,
+            last_identities: None,
             book: Book::default(),
             warning: String::new(),
             blocked: false,
@@ -315,9 +414,9 @@ impl Library {
         }
         let mut total = 0;
         let mut passed = 0;
-        for pc in self.book.items.iter().filter(|pc| pc.key.is_some()) {
+        for pc in self.book.items.iter().filter(|pc| pc.key.is_some() && pc.private_key.is_none()) {
             total += 1;
-            if !pc.user.is_empty() && pc.read_password(silent).is_ok() {
+            if !pc.credential_user().is_empty() && pc.read_password(silent).is_ok() {
                 passed += 1;
             }
         }
@@ -357,11 +456,54 @@ impl Library {
             .as_ref()
             .and_then(|b| serde_json::from_slice(b).ok())
             .unwrap_or_default();
-        if let Some(b) = &self.last {
-            let mut parsed: Book = serde_json::from_slice(b).map_err(|_| "error.readList")?;
+        // Previous releases reject unknown fields in connections-v1.json.
+        // Keep non-RDP hosts out of their auto-login path altogether.
+        self.last_vnc = read(&self.dir.join(VNC)).map_err(ioerr)?;
+        self.last_tunnels = read(&self.dir.join(TUNNELS)).map_err(ioerr)?;
+        self.last_ssh = read(&self.dir.join(SSH)).map_err(ioerr)?;
+        self.last_identities = read(&self.dir.join(IDENTITIES)).map_err(ioerr)?;
+        let mut identities: BTreeMap<String, Identity> = self.last_identities.as_deref()
+            .map(serde_json::from_slice).transpose().map_err(|_| "error.readList")?
+            .unwrap_or_default();
+        if self.last.is_some() || self.last_vnc.is_some() || self.last_ssh.is_some() || self.last_tunnels.is_some() {
+            let mut parsed: Book = self.last.as_deref().map(serde_json::from_slice)
+                .transpose().map_err(|_| "error.readList")?.unwrap_or_default();
+            if parsed.items.iter().any(|r| r.kind != Protocol::Rdp) {
+                return Err("error.readList".into());
+            }
+            for (file, ssh, tunnel) in [
+                (&self.last_vnc, false, false), (&self.last_ssh, true, false),
+                (&self.last_tunnels, false, true),
+            ] {
+                let Some(data) = file else {continue};
+                let mut extras: Vec<Record> = serde_json::from_slice(data).map_err(|_| "error.readList")?;
+                for r in &mut extras {
+                    if r.kind == Protocol::Rdp || r.kind.ssh() != ssh || r.ssh_tunnel.is_some() != tunnel {
+                        return Err("error.readList".into());
+                    }
+                    if let Some(identity) = identities.remove(&r.id) {
+                        // An older app may have changed the endpoint or account.
+                        if ssh && r.key.is_none() && r.kind == identity.kind
+                            && r.host.eq_ignore_ascii_case(&identity.host)
+                            && r.port == identity.port && r.user == identity.user
+                        {
+                            r.private_key = Some(identity.path);
+                            r.key = identity.previous_password_id;
+                        }
+                    }
+                    // A previous build may have removed this shared folder.
+                    if !parsed.folders.contains(&r.folder) { r.folder.clear(); }
+                }
+                parsed.items.extend(extras);
+            }
             for r in &mut parsed.items {
-                r.fit_window = fit.contains(&r.id);
                 r.separate = separate.contains(&r.id);
+                if r.kind != Protocol::Rdp {
+                    if r.kind == Protocol::Vnc {r.user.clear();}
+                    r.udp = false;
+                    continue;
+                }
+                r.fit_window = fit.contains(&r.id);
                 if let Some((host, port, a)) = audio.get(&r.id) {
                     if r.host.eq_ignore_ascii_case(host) && r.port == *port {
                         r.audio = *a;
@@ -372,7 +514,7 @@ impl Library {
                 }
             }
             parsed.validate()?;
-            for r in parsed.items.iter_mut().filter(|r| r.key.is_some()) {
+            for r in parsed.items.iter_mut().filter(|r| r.kind != Protocol::Vnc && r.key.is_some() && r.private_key.is_none()) {
                 r.user = r.login().unwrap_or_else(|e| {
                     self.warning = e;
                     String::new()
@@ -381,6 +523,16 @@ impl Library {
             self.book = parsed
         }
         Ok(())
+    }
+    pub fn host_keys(&self) -> Ret<BTreeMap<String, String>> {
+        let Some(bytes) = read(&self.dir.join(HOST_KEYS)).map_err(|_| "error.sshStore")? else {
+            return Ok(BTreeMap::new());
+        };
+        let keys: BTreeMap<String, String> = serde_json::from_slice(&bytes).map_err(|_| "error.sshStore")?;
+        if !keys.values().all(|fp| valid_host_key(fp)) {
+            return Err("error.sshStore".into());
+        }
+        Ok(keys)
     }
     pub fn certificates(&self) -> Ret<BTreeMap<String, String>> {
         let path = self.dir.join(CERTIFICATES);
@@ -395,13 +547,18 @@ impl Library {
         Ok(pins)
     }
     pub fn certificate(&self, target: &Record) -> Ret<Option<String>> {
+        if target.kind.ssh() {return Ok(self.host_keys()?.remove(&target.address().to_ascii_lowercase()));}
+        if target.kind != Protocol::Rdp { return Ok(None); }
         Ok(self.certificates()?.remove(&target.address().to_ascii_lowercase()))
     }
     pub fn update_certificate(
         &self, target: &Record, expected: Option<&str>, next: Option<&str>,
     ) -> Ret<()> {
-        let _lock = self.write_lock().map_err(|_| "error.certStore")?;
-        let mut pins = self.certificates()?;
+        if target.kind == Protocol::Vnc { return Err("error.tls".into()); }
+        let ssh = target.kind.ssh();
+        let (file, error) = if ssh { (HOST_KEYS, "error.sshStore") } else { (CERTIFICATES, "error.certStore") };
+        let _lock = self.write_lock().map_err(|_| error)?;
+        let mut pins = if ssh {self.host_keys()?} else {self.certificates()?};
         let address = target.address().to_ascii_lowercase();
         // Two connection windows can be awaiting a decision for the same PC.
         // Never let a stale confirmation silently replace a newer decision.
@@ -409,13 +566,12 @@ impl Library {
         if old == next { return Ok(()); }
         if old != expected { return Err("error.modified".into()); }
         match next {
-            Some(fp) if valid_fingerprint(fp) => { pins.insert(address, fp.to_owned()); }
-            Some(_) => return Err("error.tls".into()),
+            Some(fp) if ssh && valid_host_key(fp) || !ssh && valid_fingerprint(fp) => { pins.insert(address, fp.to_owned()); }
+            Some(_) => return Err(if ssh {"error.sshKey"} else {"error.tls"}.into()),
             None => { pins.remove(&address); }
         }
-        let data = serde_json::to_vec_pretty(&pins).map_err(|_| "error.certStore")?;
-        self.atomic(&self.dir.join(CERTIFICATES), &data)
-            .map_err(|_| "error.certStore".into())
+        let data = serde_json::to_vec_pretty(&pins).map_err(|_| error)?;
+        self.atomic(&self.dir.join(file), &data).map_err(|_| error.into())
     }
     fn write_lock(&self) -> Ret<File> {
         fs::DirBuilder::new()
@@ -447,18 +603,52 @@ impl Library {
         let fit_file = self.dir.join(FIT);
         let separate_file = self.dir.join(SEPARATE);
         let audio_file = self.dir.join(AUDIO);
+        let vnc_file = self.dir.join(VNC);
+        let tunnel_file = self.dir.join(TUNNELS);
+        let ssh_file = self.dir.join(SSH);
+        let identities_file = self.dir.join(IDENTITIES);
         if self.last != read(&file).map_err(ioerr)?
             || self.last_scales != read(&display_file).map_err(ioerr)?
             || self.last_fit != read(&fit_file).map_err(ioerr)?
             || self.last_separate != read(&separate_file).map_err(ioerr)?
             || self.last_audio != read(&audio_file).map_err(ioerr)?
+            || self.last_vnc != read(&vnc_file).map_err(ioerr)?
+            || self.last_tunnels != read(&tunnel_file).map_err(ioerr)?
+            || self.last_ssh != read(&ssh_file).map_err(ioerr)?
+            || self.last_identities != read(&identities_file).map_err(ioerr)?
         {
             return Err("error.modified".into());
         }
         let mut disk = next.clone();
-        for r in disk.items.iter_mut().filter(|r| r.key.is_some()) {
-            r.user.clear();
+        let mut identities = BTreeMap::new();
+        for r in &mut disk.items {
+            if let Some(path) = r.private_key.take() {
+                identities.insert(r.id.clone(), Identity {
+                    kind: r.kind,
+                    host: r.host.clone(),
+                    port: r.port,
+                    user: r.user.clone(),
+                    path,
+                    previous_password_id: r.key.take(),
+                });
+            } else if r.key.is_some() {
+                r.user.clear();
+            }
         }
+        let identities_bytes = if identities.is_empty() && self.last_identities.is_none() {
+            None
+        } else {
+            Some(serde_json::to_vec_pretty(&identities).map_err(|e| e.to_string())?)
+        };
+        let extras = |take: fn(&Record) -> bool, old: &Option<Vec<u8>>| -> Ret<Option<Vec<u8>>> {
+            let rows: Vec<_> = disk.items.iter().filter(|r| take(r)).collect();
+            if rows.is_empty() && old.is_none() {return Ok(None);}
+            serde_json::to_vec_pretty(&rows).map(Some).map_err(|e| e.to_string())
+        };
+        let vnc_bytes = extras(|r| r.kind == Protocol::Vnc && r.ssh_tunnel.is_none(), &self.last_vnc)?;
+        let tunnel_bytes = extras(|r| r.ssh_tunnel.is_some(), &self.last_tunnels)?;
+        let ssh_bytes = extras(|r| r.kind.ssh(), &self.last_ssh)?;
+        disk.items.retain(|r| r.kind == Protocol::Rdp);
         let bytes = serde_json::to_vec_pretty(&disk).map_err(|e| e.to_string())?;
         let scales: BTreeMap<_, _> = next
             .items
@@ -506,6 +696,10 @@ impl Library {
             (&fit_file, &self.last_fit, &fit_bytes),
             (&separate_file, &self.last_separate, &separate_bytes),
             (&audio_file, &self.last_audio, &audio_bytes),
+            (&vnc_file, &self.last_vnc, &vnc_bytes),
+            (&tunnel_file, &self.last_tunnels, &tunnel_bytes),
+            (&identities_file, &self.last_identities, &identities_bytes),
+            (&ssh_file, &self.last_ssh, &ssh_bytes),
             (&file, &self.last, &bytes),
         ];
         for (idx, &(path, old, new)) in updates.iter().enumerate() {
@@ -526,6 +720,10 @@ impl Library {
                 return Err(error);
             }
         }
+        self.last_ssh = ssh_bytes;
+        self.last_identities = identities_bytes;
+        self.last_vnc = vnc_bytes;
+        self.last_tunnels = tunnel_bytes;
         self.last_audio = audio_bytes;
         self.last_fit = fit_bytes;
         self.last_separate = separate_bytes;
@@ -576,8 +774,12 @@ impl Library {
         // the file fails, the old reference remains valid.
         entry.key = None;
         let mut staged = None;
-        if remember {
-            if entry.user.is_empty() {
+        if entry.private_key.is_some() {
+            // Switching authentication on the same account leaves its saved
+            // password dormant. Never store a key passphrase as a password.
+            entry.key = old.filter(|r| entry.target_eq(r)).and_then(|r| r.key.clone());
+        } else if remember {
+            if entry.credential_user().is_empty() {
                 return Err("error.user".into());
             }
             if password.is_empty() {
@@ -590,16 +792,17 @@ impl Library {
             } else {
                 entry.key = Some(new_id());
                 let id = entry.account().unwrap();
+                let login = entry.credential_user();
                 let mut pair =
-                    Zeroizing::new(Vec::with_capacity(entry.user.len() + 1 + password.len()));
-                pair.extend_from_slice(entry.user.as_bytes());
+                    Zeroizing::new(Vec::with_capacity(login.len() + 1 + password.len()));
+                pair.extend_from_slice(login.as_bytes());
                 pair.push(0);
                 pair.extend_from_slice(password.as_bytes());
-                if pair.len() > 8192 || password.contains('\0') || entry.user.contains('\0') {
+                if pair.len() > 8192 || password.contains('\0') || login.contains('\0') {
                     return Err("error.passwordMismatch".into());
                 }
                 status(unsafe {
-                    vk_store(id.as_ptr(), pair.as_ptr(), pair.len(), entry.user.len())
+                    vk_store(id.as_ptr(), pair.as_ptr(), pair.len(), login.len())
                 })?;
                 staged = Some(id)
             }
@@ -663,6 +866,51 @@ mod tests {
             user: "test".into(),
             ..Record::default()
         }
+    }
+    #[test]
+    fn ssh_identity_keeps_the_password_reference_dormant() {
+        let mut db = fresh();
+        let mut r = entry();
+        r.kind = Protocol::Ssh;
+        r.port = 22;
+        // Only a synthetic reference. No credential needs to be read or written.
+        r.key = Some(new_id());
+        let original = r.account();
+        db.book.items.push(r.clone());
+        r.private_key = Some(db.dir.join("selected-key"));
+        db.save(r.clone(), false, "").unwrap();
+        let disk: Vec<Record> = serde_json::from_slice(&fs::read(db.dir.join(SSH)).unwrap()).unwrap();
+        assert!(disk[0].key.is_none() && disk[0].private_key.is_none());
+        let mut reopened = Library::open(db.dir.clone());
+        assert!(reopened.warning.is_empty());
+        let mut saved = reopened.book.find(&r.id).unwrap().clone();
+        assert_eq!(saved.private_key, r.private_key);
+        assert_eq!(saved.account(), original);
+        assert_eq!(reopened.check_credentials(true), Some((0, 0)));
+        saved.private_key = None;
+        assert_eq!(reopened.save(saved, true, "").unwrap().account(), original);
+        assert_eq!(fs::read_to_string(db.dir.join(IDENTITIES)).unwrap(), "{}");
+        fs::remove_dir_all(db.dir).unwrap();
+    }
+    #[test]
+    fn ssh_identity_is_bound_to_the_saved_account() {
+        let mut db = fresh();
+        let mut r = entry();
+        r.private_key = Some(db.dir.join("key"));
+        assert!(!r.valid_identity());
+        r.kind = Protocol::Sftp;
+        assert!(r.valid_identity());
+        db.save(r.clone(), false, "").unwrap();
+        let mut stale = Library::open(db.dir.clone());
+        r.private_key = Some(db.dir.join("second-key"));
+        db.save(r.clone(), false, "").unwrap();
+        assert_eq!(stale.save(r.clone(), false, "").unwrap_err(), "error.modified");
+        // An older app changed only the profile file.
+        r.user = "someone-else".into();
+        fs::write(db.dir.join(SSH), serde_json::to_vec(&[&r]).unwrap()).unwrap();
+        let reopened = Library::open(db.dir.clone());
+        assert!(reopened.book.find(&r.id).unwrap().private_key.is_none());
+        fs::remove_dir_all(db.dir).unwrap();
     }
     #[test]
     fn certificate_scope_rotation_and_forgetting() {
@@ -820,6 +1068,18 @@ mod tests {
         let mut r = entry();
         r.key = Some(new_id());
         let key = r.account();
+        let mut vnc = r.clone();
+        vnc.kind = Protocol::Vnc;
+        assert_ne!(vnc.account(), key);
+        assert!(!r.target_eq(&vnc));
+        let mut ssh = r.clone();
+        ssh.kind = Protocol::Ssh;
+        let mut files = ssh.clone();
+        files.kind = Protocol::Sftp;
+        assert_ne!(ssh.account(), files.account());
+        assert_ne!(ssh.account(), key);
+        assert_ne!(files.account(), vnc.account());
+        assert!(!ssh.target_eq(&files));
         r.folder = "home".into();
         r.name = "title".into();
         assert_eq!(r.account(), key);

@@ -1,6 +1,6 @@
 import AppKit
 
-private let scans:[UInt16:UInt32]=[
+let scans:[UInt16:UInt32]=[
     0:30,1:31,2:32,3:33,4:35,5:34,6:44,7:45,8:46,9:47,10:86,11:48,12:16,13:17,14:18,15:19,
     16:21,17:20,18:2,19:3,20:4,21:5,22:7,23:6,24:13,25:10,26:8,27:12,28:9,29:11,30:27,31:24,
     32:22,33:26,34:23,35:25,36:28,37:38,38:36,39:40,40:37,41:39,42:43,43:51,44:53,45:49,
@@ -64,7 +64,7 @@ extension Canvas{
     }
     @objc func paste(_ sender:Any?){
         guard enabled else{return}
-        if !clipboard.enabled {chord([29,47]);return}
+        if !clipboard.enabled || model.session(id)?.kind == .vnc {chord([29,47]);return}
         releaseInput()
         clipboard.sync(self,force:true,paste:true)
     }

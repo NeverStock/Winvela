@@ -7,7 +7,36 @@ struct PCAudio: Codable, Hashable {
     var live=false
 }
 
+enum DesktopProtocol: String, Codable, CaseIterable {
+    case rdp, vnc, ssh, sftp
+    var title:String { rawValue.uppercased() }
+    var usesSSH:Bool { self == .ssh || self == .sftp }
+    var defaultPort:String {
+        switch self {
+        case .rdp:return "3389"
+        case .vnc:return "5900"
+        case .ssh,.sftp:return "22"
+        }
+    }
+    var icon:String {
+        switch self {
+        case .ssh:return "terminal"
+        case .sftp:return "folder"
+        default:return "desktopcomputer"
+        }
+    }
+    var passwordHint:String {
+        switch self {
+        case .rdp:return L("passwordHint")
+        case .vnc:return "VNC (1–8 ASCII)"
+        case .ssh,.sftp:return L("sshPassword")
+        }
+    }
+    var forgetTitle:String { L(usesSSH ? "sshForget":"forgetCert") }
+}
+
 struct PC: Codable, Identifiable, Hashable {
+    var kind: DesktopProtocol = .rdp
     var id = ""
     var name = ""
     var host = ""
@@ -21,12 +50,15 @@ struct PC: Codable, Identifiable, Hashable {
     var udp = true
     var audio = PCAudio()
     var remember = false
+    // nil selects password login. An empty value is an unfinished key selection.
+    var privateKey: String?
+    var sshTunnel: String?
     var address: String {
-        port == "3389" ? host : (host.contains(":") ? "[\(host)]:\(port)" : "\(host):\(port)")
+        port == kind.defaultPort ? host : (host.contains(":") ? "[\(host)]:\(port)" : "\(host):\(port)")
     }
     var title: String { name.isEmpty ? (host.isEmpty ? L("newPC") : host) : name }
     func matches(_ other: PC) -> Bool {
-        host.lowercased() == other.host.lowercased() && port == other.port && user == other.user
+        kind == other.kind && host.lowercased() == other.host.lowercased() && port == other.port && user == other.user && sshTunnel == other.sshTunnel
     }
     var object: Any { (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(self))) ?? [:] }
 }
@@ -41,10 +73,17 @@ struct Connection: Decodable, Identifiable, Equatable {
     let fp, cn, message: String?
     let changed, current: Bool?
     let previous: String?
-    var transport: String { udp == 2 ? "TCP + UDP" : udp == 1 ? "UDP…" : "TCP" }
+    var tunneled: Bool?
+    var profileId: String?
+    var kind: DesktopProtocol = .rdp
+    var transport: String {
+        if kind.usesSSH {return kind.title}
+        if kind == .vnc {return tunneled == true ? "VNC (SSH)" : "VNC (TCP)"}
+        return udp == 2 ? "TCP + UDP" : udp == 1 ? "UDP…" : "TCP"
+    }
     var status: String {
         switch state {
-        case "verify": return L("verifying")
+        case "verify": return L(kind.usesSSH ? "sshVerify":"verifying")
         case "active": return transport
         default: return L("connecting")
         }
@@ -97,11 +136,15 @@ final class Model: ObservableObject {
                (oldValue.host.caseInsensitiveCompare(pc.host) != .orderedSame || oldValue.port != pc.port) {
                 pc.audio=PCAudio()
             }
-            if !oldValue.matches(pc) && !password.isEmpty {password=""}
+            if !oldValue.matches(pc) || oldValue.privateKey != pc.privateKey || oldValue.id != pc.id {
+                if !password.isEmpty { password="" }
+                if !passphrase.isEmpty { passphrase="" }
+            }
         }
     }
     @Published private(set) var pins=[String:String]()
     @Published var password = ""
+    @Published var passphrase = ""
     @Published var search = ""
     @Published private var noticeID=""
     private var noticePrefix=""
@@ -114,6 +157,7 @@ final class Model: ObservableObject {
     }
     @Published var isError = false
     @Published var importing = false
+    @Published var invitation:AssistanceInvitation?
     @Published var review: ImportList?
     @Published var sessions = [Connection]()
     // The main window can switch between sessions. Additional windows each
@@ -126,7 +170,7 @@ final class Model: ObservableObject {
     var position = CGPoint(x:0.5,y:0)
     var current: Connection? { sessions.first{$0.id == active} }
     var saved: PC? {computers.first{$0.id == pc.id}}
-    var hasPassword: Bool {pc.remember && saved?.remember == true && saved?.matches(pc) == true}
+    var hasPassword: Bool {pc.privateKey == nil && pc.remember && saved?.remember == true && saved?.matches(pc) == true}
     var dirty: Bool { pc != (saved ?? PC()) || !password.isEmpty }
     var names: [String] {folders.sorted{$0.localizedStandardCompare($1) == .orderedAscending}}
 
@@ -175,17 +219,57 @@ final class Model: ObservableObject {
         guard discard() else {return}
         pc=value
         password=""
+        passphrase=""
         tell("")
         focus = value.id.isEmpty ? "name" : ""
     }
+    func selectProtocol(_ kind:DesktopProtocol) {
+        guard pc.id.isEmpty, pc.kind != kind else{return}
+        let port=pc.port==pc.kind.defaultPort || pc.port.isEmpty ? kind.defaultPort : pc.port
+        pc=PC(kind:kind,name:pc.name,host:pc.host,port:port,folder:pc.folder,
+              fit:kind == .rdp,separate:pc.separate,udp:kind == .rdp)
+        tell("")
+    }
+    func selectKeyLogin(_ enabled:Bool) {
+        guard pc.kind.usesSSH, enabled != (pc.privateKey != nil) else {return}
+        pc.privateKey = enabled ? (saved?.privateKey ?? "") : nil
+        tell("")
+    }
+    func choosePrivateKey() {
+        guard pc.kind.usesSSH, let current=pc.privateKey else {return}
+        let panel=NSOpenPanel()
+        panel.title=L("sshPrivateKey")
+        panel.canChooseFiles=true
+        panel.canChooseDirectories=false
+        panel.allowsMultipleSelection=false
+        panel.showsHiddenFiles=true
+        panel.resolvesAliases=false
+        panel.directoryURL=current.isEmpty
+            ? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ssh",isDirectory:true)
+            : URL(fileURLWithPath:current).deletingLastPathComponent()
+        guard panel.runModal() == .OK, let url=panel.url, url.isFileURL else {return}
+        guard let flags=try? url.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.isAliasFileKey]),
+              flags.isRegularFile==true, flags.isSymbolicLink != true, flags.isAliasFile != true,
+              FileManager.default.isReadableFile(atPath:url.path) else {
+            tell("error.sshPrivateKey",true)
+            return
+        }
+        pc.privateKey=url.path
+        tell("")
+        focus="passphrase"
+    }
     func save(connect:Bool=false,separate:Bool?=nil){
         guard !askingForMic else{return}
-        if connect && pc.user.trimmingCharacters(in:.whitespaces).isEmpty {
+        if pc.privateKey == "" {
+            tell("error.sshPrivateKey",true)
+            return
+        }
+        if connect && pc.kind != .vnc && pc.user.trimmingCharacters(in:.whitespaces).isEmpty {
             tell("error.user",true)
             focus="user"
             return
         }
-        switch Microphone.current(connect && pc.audio.microphone) {
+        switch Microphone.current(connect && pc.kind == .rdp && pc.audio.microphone) {
         case .ask:
             let selected=pc
             askingForMic=true
@@ -209,14 +293,17 @@ final class Model: ObservableObject {
     private func submit(connect:Bool,separate:Bool?,allowMicrophone:Bool) {
         let openSeparately=separate ?? pc.separate
         let initial=app?.initialSize(profile:pc.id,separate:openSeparately) ?? [1600,1000]
-        let result=call(["op":connect ? "connect":"save","pc":pc.object,"size":initial,"allowMicrophone":allowMicrophone],pass:password)
+        let keyLogin=pc.privateKey != nil
+        let result=call(["op":connect ? "connect":"save","pc":pc.object,"size":initial,"allowMicrophone":allowMicrophone],
+                        pass:keyLogin ? (connect ? passphrase : "") : password)
         if let problem=result.error {
             tell(problem,true)
-            if problem.hasPrefix("error.password") || problem.hasPrefix("error.keychain"){focus="password"}
+            if problem.hasPrefix("error.password") || problem.hasPrefix("error.keychain") || problem=="error.vncPassword"{focus="password"}
             return
         }
         password=""
-        if let updated=result.pc, !connect || pc.remember {pc=updated;search=""}
+        passphrase=""
+        if let updated=result.pc, !connect || (pc.remember && !keyLogin) {pc=updated;search=""}
         tell(connect ? "" : "saved")
         absorb(result)
         if let id=result.id {
@@ -227,7 +314,9 @@ final class Model: ObservableObject {
         }
     }
     func forgetCertificate(_ pc:PC, fingerprint:String){
-        guard confirm(L("forgetCert")+"?",pc.address+"\n\nSHA-256\n"+fingerprint,L("forgetCert")) else{return}
+        let title=pc.kind.forgetTitle
+        let key=pc.kind.usesSSH ? fingerprint:"SHA-256\n"+fingerprint
+        guard confirm(title+"?",pc.address+"\n\n"+key,title) else{return}
         let result=call(["op":"forgetCertificate","profile":pc.id,"fp":fingerprint])
         if result.error==nil {tell("")}
         absorb(result)
@@ -239,6 +328,7 @@ final class Model: ObservableObject {
             app?.geometry.forget(record.id)
             pc=result.items?.first ?? PC()
             password=""
+            passphrase=""
             tell("deleted")
         }
         absorb(result)
@@ -272,7 +362,7 @@ final class Model: ObservableObject {
         absorb(result)
     }
     func load(_ paths:[String]?){
-        guard !importing,review==nil else{return}
+        guard !importing,review==nil,invitation==nil else{return}
         importing=true
         tell("")
         DispatchQueue.global(qos:.userInitiated).async { [weak self] in

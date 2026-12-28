@@ -24,6 +24,13 @@ final class SharedClipboard {
     }
     #endif
     let files=ClipboardFiles()
+    // An agent cannot use remote Paste to fetch new Mac clipboard offers.
+    // Do not change the user's persistent sharing preference.
+    var agentSession: UInt64?
+    func suspendForAgent(_ canvas:Canvas) {
+        agentSession=canvas.id
+        if session==canvas.id {reset(canvas)}
+    }
     private var session:UInt64=0
     private var change=0
     private var remote=false
@@ -170,7 +177,10 @@ final class SharedClipboard {
     }
     func sync(_ canvas:Canvas,force:Bool=false,paste:Bool=false){
         guard !busy else{return}
-        guard enabled,canvas.enabled,canvas.id != 0 else{reset(canvas);return}
+        guard enabled,canvas.enabled,canvas.id != 0,canvas.id != agentSession,canvas.model.session(canvas.id)?.kind == .rdp else{
+            if session != 0 {reset(canvas)}
+            return
+        }
         busy=true
         defer{busy=false}
         let now=ProcessInfo.processInfo.systemUptime

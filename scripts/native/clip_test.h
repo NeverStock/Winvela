@@ -37,7 +37,11 @@ static UINT clip_test_received(CliprdrServerContext* c,const CLIPRDR_FORMAT_DATA
     static const UINT16 expected[]={0x041c,0x0430,0x043a,13,10,9,0xd83c,0xdf0d,0}; // Мак
     const BYTE* p=r->requestedFormatData;
     if(!p || !(r->common.msgFlags&CB_RESPONSE_OK)) return ERROR_INVALID_DATA;
-    if(r->common.dataLen==4+592) return test_huge_offer(c,p);
+    if(r->common.dataLen==4+592) {
+        const UINT16 name[]=u"Рабочий ПК.rdp";
+        if(!memcmp(p+4+72,name,sizeof(name))) return test_ask_file(c,77,0);
+        return test_huge_offer(c,p);
+    }
     if(r->common.dataLen==4+592*4) return test_file_list(c,p);
     if(r->common.dataLen==sizeof(expected) && !memcmp(p,expected,sizeof(expected))) {
         fprintf(stderr,"verified clipboard unicode\n");

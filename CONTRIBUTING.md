@@ -2,6 +2,8 @@
 
 Start with the [build guide](docs/build.md). The project targets Apple silicon. Changes to session behavior should include a regression test using a synthetic host or the local FreeRDP peer.
 
+Winvela is a self-contained macOS client. Implement features on the Mac using the RDP capabilities offered by the remote PC. Keep Windows free of companion programs, scripts and configuration changes. If the host or an application lacks a capability, explain the limitation to the user.
+
 ## Find the relevant code
 
 | Area | Entry point |

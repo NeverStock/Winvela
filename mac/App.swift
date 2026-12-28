@@ -20,6 +20,7 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
     let split=NSSplitViewController()
     var bar:NSToolbar!
     var area:Workspace!
+    private(set) var sshPanels=[UInt64:SSHWorkspace]()
     let geometry=WindowMemory()
     private var tick:Timer?
     private var updating=false
@@ -33,7 +34,9 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
     private var liveItem:NSToolbarItem?
     private var observer:Any?
     var settingsWindow: SettingsWindow?
+    var viewers=[UUID:AssistanceViewer]()
     lazy var updates = Updates(app:self)
+    lazy var agents = AgentBridge(app:self)
     private var clipboardCommands=[NSMenuItem]()
     func routeClipboard(to canvas:Canvas?){
         // Let AppKit use its normal responder chain in the profile editor.
@@ -95,12 +98,15 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
         #else
         NSApp.activate(ignoringOtherApps:true)
         if CommandLine.arguments.contains("--review-windows-app"){m.load(nil)}
+        agents.start()
         updates.start()
         #endif
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ app:NSApplication)->Bool {true}
     func applicationWillTerminate(_ notification:Notification){
         terminating=true
+        agents.shutdown()
+        for viewer in viewers.values {viewer.stop()}
         rememberManager()
         geometry.capture(win)
         for holder in windows.values {geometry.capture(holder.window)}
@@ -109,6 +115,8 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
         #endif
         tick?.invalidate()
         if let observer {NSEvent.removeMonitor(observer)}
+        for panel in sshPanels.values {panel.finish()}
+        sshPanels.removeAll()
         _=m.call(["op":"shutdown"])
         updates.onQuit()
     }
@@ -166,6 +174,7 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
         }
         if m.active==id {displayLibrary()}
         discardWindow(id)
+        sshPanels.removeValue(forKey:id)?.finish()
         m.rawInput.removeValue(forKey:id)
         geometry.profiles.removeValue(forKey:id)
     }
@@ -193,6 +202,9 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
             refreshItem()
             if settingsWindow?.isVisible == true {settingsWindow?.refresh()}
             for session in active {
+                if session.kind.usesSSH && session.state=="active" && sshPanels[session.id]==nil {
+                    sshPanels[session.id]=SSHWorkspace(session,model:m)
+                }
                 let parent=windows[session.id]?.window ?? (m.active==session.id ? win:nil)
                 guard let parent,let desktop=parent.contentViewController as? Workspace,
                       desktop.canvas.id==session.id else{continue}
@@ -207,6 +219,7 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
         for holder in windows.values where holder.window.isVisible && !holder.window.isMiniaturized {
             holder.desktop.canvas.upload()
         }
+        for panel in sshPanels.values {panel.drain()}
         if let canvas=inputCanvas {m.clipboard.sync(canvas)}
     }
     func answerCertificate(_ s:Connection,remember:Bool){
@@ -235,7 +248,11 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
     func verify(_ s:Connection,in parent:NSWindow){
         guard let fp=s.fp else {stop(s.id);return}
         #if PREVIEW
-        if fp.replacingOccurrences(of:":",with:"").lowercased()==ProcessInfo.processInfo.environment["TEST_CERT"]{
+        if s.kind.usesSSH && fp==ProcessInfo.processInfo.environment["WINVELA_TEST_SSH_FP"] {
+            answerCertificate(s,remember:true)
+            return
+        }
+        if !s.kind.usesSSH && fp.replacingOccurrences(of:":",with:"").lowercased()==ProcessInfo.processInfo.environment["TEST_CERT"]{
             answerCertificate(s,remember:false)
             return
         }
@@ -265,6 +282,7 @@ final class Application:NSObject, NSApplicationDelegate, NSWindowDelegate, NSToo
     @objc func search(){
         // A detached desktop can own the keyboard while the manager shows another PC.
         if let desktop=inputWindow?.contentViewController as? Workspace {
+            if let terminal=desktop.secure?.console {terminal.findText();return}
             desktop.canvas.findInSession()
             return
         }
@@ -287,6 +305,7 @@ extension Application:NSMenuItemValidation{
         }
         if item.action == #selector(search) {
             let desktop=inputWindow?.contentViewController as? Workspace
+            if desktop?.secure?.console != nil {item.title=L("search");return desktop?.expanded==false}
             item.title=desktop == nil ? L("findPC"):L("search")+" (Ctrl+F)"
             return desktop?.canvas.enabled ?? (inputWindow===win && win.contentViewController===split)
         }
@@ -305,19 +324,21 @@ extension Application:NSMenuItemValidation{
         return item
     }
     func translateCertificate(_ alert:NSAlert,_ session:Connection){
-        alert.messageText=L(session.changed==true ? "certChanged":"verifyCert")
+        let ssh=session.kind.usesSSH
+        alert.messageText=ssh ? L(session.changed==true ? "sshChanged":"sshVerify") :
+            L(session.changed==true ? "certChanged":"verifyCert")
         var lines=[session.address]
         if let cn=session.cn,!cn.isEmpty {lines.append(cn)}
         if session.current != true {lines.append(L("certDate"))}
-        lines.append(L("certHint"))
+        lines.append(L(ssh ? "sshHint":"certHint"))
         alert.informativeText=lines.joined(separator:"\n\n")
         func rows(_ fp:String)->String {
             let parts=fp.split(separator:":")
             return parts.prefix(16).joined(separator:":")+"\n"+parts.dropFirst(16).joined(separator:":")
         }
-        var value="SHA-256\n"+rows(session.fp ?? "")
+        var value=ssh ? (session.fp ?? "") : "SHA-256\n"+rows(session.fp ?? "")
         if let old=session.previous {
-            value+="\n\n"+L("previousCert")+"\n"+rows(old)
+            value+="\n\n"+L("previousCert")+"\n"+(ssh ? old:rows(old))
         }
         (alert.accessoryView as? NSTextField)?.stringValue=value
         alert.buttons[0].title=L("cancel")
@@ -347,6 +368,7 @@ extension Application:NSMenuItemValidation{
         for (id,alert) in verifying {
             if let session=m.session(id){translateCertificate(alert,session)}
         }
+        for panel in sshPanels.values {panel.files?.localize()}
         area.localize()
         for holder in windows.values {holder.desktop.localize()}
         pulse(force:true)
@@ -372,6 +394,8 @@ extension Application:NSMenuItemValidation{
         let file=top(L("file"))
         add(file,L("newPC"),#selector(create),"n")
         add(file,L("newFolder")+"…",#selector(folder),"n").keyEquivalentModifierMask=[.command,.shift]
+        file.addItem(.separator())
+        add(file,L("raOpen")+"…",#selector(inspectInvitation))
         file.addItem(.separator())
         add(file,L("importWindows"),#selector(fromWindows))
         add(file,L("importRDP")+"…",#selector(files),"o")
@@ -454,6 +478,7 @@ extension Application:NSMenuItemValidation{
 @main
 struct WinvelaApp {
     @MainActor static func main(){
+        if CommandLine.arguments.count==2 && CommandLine.arguments[1]=="--mcp" {exit(vc_mcp_stdio())}
         #if !PREVIEW
         let args=CommandLine.arguments.dropFirst()
         if args.count==1, let flag=args.first,

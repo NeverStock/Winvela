@@ -65,6 +65,41 @@ extension Application {
         }
         check(m.current?.state=="active" && area.canvas.texture != nil,"Metal frame "+label)
     }
+    func checkVNC(alongside rdp:UInt64) async {
+        guard let port=ProcessInfo.processInfo.environment["WINVELA_TEST_VNC_PORT"] else{return}
+        m.pc=PC(name:"Studio",host:"127.0.0.1",user:"unit",remember:true)
+        m.password="sample"
+        m.selectProtocol(.vnc)
+        check(m.pc.port=="5900" && m.password.isEmpty && m.pc.user.isEmpty && !m.pc.remember,
+              "switching protocols clears credentials and resets the port")
+        await delay()
+        await snapshot("vnc-editor")
+        m.pc.port=port
+        m.pc.separate=true
+        m.save()
+        let saved=m.pc
+        m.selectProtocol(.rdp)
+        check(!saved.id.isEmpty && saved==m.pc && saved.kind == .vnc,"saved VNC profile keeps its protocol")
+        m.password="sample"
+        m.save(connect:true)
+        for _ in 0..<70 where windows.values.first?.desktop.canvas.texture==nil {await delay(0.1)}
+        guard let holder=windows.values.first else{check(false,"VNC window");return}
+        let desktop=holder.desktop, id=desktop.canvas.id
+        check(m.session(id)?.kind == .vnc && m.session(id)?.state=="active" && m.session(rdp)?.state=="active",
+              "VNC and RDP sessions coexist")
+        check(desktop.canvas.remoteSize==CGSize(width:960,height:600) && desktop.microphone.isHidden &&
+              desktop.speaker.isHidden && m.clipboard.status==0,"VNC Metal texture and session controls")
+        desktop.openPanel()
+        await delay()
+        await snapshot("vnc-desktop",window:holder.window)
+        // The fixture ends its connection when it receives the key release.
+        vc_text(m.core,id,"x")
+        for _ in 0..<40 where m.session(id) != nil {await delay(0.1)}
+        check(windows[id]==nil && m.sessions.count==1 && m.session(rdp)?.state=="active",
+              "server-initiated VNC disconnect leaves RDP running")
+        m.absorb(m.call(["op":"delete","profile":saved.id]))
+        m.pc=PC()
+    }
     func pressFind(_ window:NSWindow){
         let key=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:.command,
             timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:window.windowNumber,
@@ -351,6 +386,17 @@ extension Application {
         check(paste?.target as? Canvas === first.desktop.canvas,"clipboard menu follows focus")
         front(win)
         check(inputCanvas===area.canvas && paste?.target as? Canvas === area.canvas,"clipboard returns to main canvas")
+        // A context-menu copy on the first desktop stays private until the user pastes on the second.
+        let clip=area.canvas.clipboard, board=clip.board
+        check(board.types?.contains(.fileURL)==true && clip.status==1 && !clip.files.offering,
+              "switching desktops does not offer files")
+        let shortcut=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[.command],
+            timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:win.windowNumber,context:nil,
+            characters:"v",charactersIgnoringModifiers:"v",isARepeat:false,keyCode:9)!
+        let prior=board.changeCount
+        check(NSApp.mainMenu?.performKeyEquivalent(with:shortcut)==true,"Cmd+V routes through Edit menu")
+        for _ in 0..<100 where board.changeCount==prior {await delay(0.05)}
+        check(board.string(forType:.string)=="ОК\n🌍","second desktop verified the original Unicode filename and bytes")
         let key=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[.command,.shift],timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:win.windowNumber,context:nil,characters:"O",charactersIgnoringModifiers:"O",isARepeat:false,keyCode:31)!
         check(NSApp.mainMenu?.performKeyEquivalent(with:key)==true,"Cmd+Shift+O goes through Window menu")
         await delay(0.5)
@@ -649,6 +695,93 @@ extension Application {
             win.appearance=NSAppearance(named:.aqua)
             win.setFrame(NSRect(x:95,y:78,width:992,height:762),display:true)
             await delay(0.65)
+            if ProcessInfo.processInfo.environment["WINVELA_ONLY_MCP"]=="1" {
+                await checkMCP()
+                NSApp.terminate(nil)
+                return
+            }
+            if ProcessInfo.processInfo.environment["WINVELA_ONLY_INVITATION"]=="1" {
+                let source=URL(fileURLWithPath:directory).appendingPathComponent("Example.msrcIncident")
+                // FreeRDP's public TestCommonAssistance vector, also used by the C loopback test.
+                let xml="<UPLOADINFO TYPE=\"Escalated\"><UPLOADDATA USERNAME=\"Studio\" LHTICKET=\"\(String(repeating:"0",count:32))\" PassStub=\"e4=3CiFuM6h2qH\" DtStart=\"\(Int(Date().timeIntervalSince1970)-1)\" DtLength=\"60\" RCTICKETENCRYPTED=\"1\" /></UPLOADINFO>"
+                try! Data(xml.utf8).write(to:source)
+                let initial=m.computers
+                for lang in ["ru","en","de"] {
+                    applyLanguage(lang)
+                    win.appearance=NSAppearance(named:lang=="en" ? .darkAqua:.aqua)
+                    reviewInvitation(source)
+                    await delay()
+                    check(m.invitation?.sender=="Studio" && win.attachedSheet != nil,"invitation sheet "+lang)
+                    if let sheet=win.attachedSheet {await snapshot("invitation-"+lang,window:sheet)}
+                    m.invitation=nil
+                    await delay()
+                    check(win.attachedSheet==nil && m.computers==initial && m.sessions.isEmpty,"no saved profile or remote session")
+                }
+                if let pin=ProcessInfo.processInfo.environment["WINVELA_RA_PREVIEW_PIN"] {
+                    let invitation=try! AssistanceInvitation(file:source)
+                    let endpoint=AssistanceInvitation.Endpoint("127.0.0.1",33968,transportSessionID:1440550163)!
+                    let details=AssistanceInvitation.Details(endpoints:[endpoint],fingerprint:pin,sessionID:"fixture")
+                    applyLanguage("ru")
+                    let content=NSHostingController(rootView:InvitationView.example(invitation,details))
+                    let sample=NSWindow(contentViewController:content)
+                    sample.isReleasedWhenClosed=false
+                    win.beginSheet(sample,completionHandler:nil)
+                    await delay()
+                    await snapshot("invitation-view-ru",window:sample)
+                    win.endSheet(sample)
+                    await delay()
+                    let viewer=try! AssistanceViewer(invitation,details,endpoint,"4X638PTVZTKZ")
+                    showViewer(viewer)
+                    for _ in 0..<50 {
+                        if viewer.image != nil || viewer.finished {break}
+                        await delay(0.1)
+                    }
+                    check(viewer.image?.width==1280 && viewer.image?.height==800,"permission-gated local frame in viewer")
+                    if ProcessInfo.processInfo.environment["WINVELA_RA_TEST_CONTROL"]=="1" {
+                        check(viewer.canRequest && viewer.input==nil,"no input surface before separate approval")
+                        viewer.requestControl()
+                        for _ in 0..<40 {
+                            if viewer.input?.window != nil && viewer.phase==WV_RC_ACTIVE {break}
+                            await delay(0.1)
+                        }
+                        check(viewer.input?.window != nil && !viewer.canRequest,"one control surface on approval")
+                        if let input=viewer.input,let window=input.window {
+                            for size in [NSSize(width:960,height:600),NSSize(width:520,height:640)] {
+                                window.setContentSize(size)
+                                await delay(0.25)
+                                let b=input.bounds
+                                check(b.height>0 && abs(b.width/b.height-1.6)<0.01,"input fits the image after resize")
+                                let center=NSPoint(x:b.midX,y:b.midY)
+                                let hit=window.contentView?.hitTest(input.convert(center,to:window.contentView?.superview))
+                                check(hit===input,"control receives hits over the image")
+                                let pixel=input.remotePixel(at:center)
+                                check(pixel?.0==640 && pixel?.1==400 && input.remotePixel(at:NSPoint(x:-1,y:0))==nil,"desktop coordinates exclude margins")
+                            }
+                            let grant=viewer.stamp
+                            viewer.send(grant,0,0x9000,640,400)
+                            viewer.send(grant,0,0x1000,640,400)
+                            await delay(0.2)
+                            viewer.endControl()
+                            for _ in 0..<40 {
+                                if viewer.canRequest && input.window==nil {break}
+                                await delay(0.1)
+                            }
+                            viewer.send(grant,0,0x9000,640,400)
+                            check(viewer.canRequest && input.window==nil && viewer.image != nil,"hand-back removes input and keeps viewing")
+                        }
+                    }
+                    viewer.close()
+                    await delay()
+                    check(viewer.image==nil && viewers.isEmpty && m.computers==initial && m.sessions.isEmpty,"viewer close clears frame and leaves profiles intact")
+                }
+                NSApp.terminate(nil)
+                return
+            }
+            if ProcessInfo.processInfo.environment["WINVELA_ONLY_SSH"]=="1" {
+                await checkSSH()
+                NSApp.terminate(nil)
+                return
+            }
             await snapshot("empty")
             await checkWaitingLayout()
             checkCertificatePrompts()
@@ -771,8 +904,8 @@ extension Application {
                   "core rejects enabling input without consent")
             await delay(0.15)
             await snapshot("panel")
-            let actions=area.stack.arrangedSubviews.compactMap{$0 as? SessionBarButton}
-            check(actions.count==11 && area.hideButton.image==nil && area.hideButton.title==L("hide"),
+            let actions=area.stack.arrangedSubviews.compactMap{$0 as? SessionBarButton}.filter{!$0.isHidden}
+            check(area.typingButton.isHidden && actions.count==11 && area.hideButton.image==nil && area.hideButton.title==L("hide"),
                   "toolbar uses one text-only Hide action")
             @MainActor func hover(_ button:SessionBarButton,_ inside:Bool){
                 let at=button.convert(NSPoint(x:button.bounds.midX,y:button.bounds.midY),to:nil)
@@ -864,10 +997,11 @@ extension Application {
             }
             library()
             await delay()
+            await checkVNC(alongside:activeID)
             await loopback("Сервер разработки",false)
             await delay()
             check(m.sessions.count==2 && area.canvas.remoteSize.width==1280,"parallel fixed session")
-            check(!area.speaker.isEnabled && !area.microphone.isEnabled &&
+            check(!area.speaker.isHidden && !area.microphone.isHidden && !area.speaker.isEnabled && !area.microphone.isEnabled &&
                   m.session(activeID)?.audio==13 && m.current?.audio==0,"economy session keeps both channels off")
             check(area.canvas.clipboard.status==1,"no clipboard forwarding to second session")
             area.openPanel()
@@ -881,11 +1015,13 @@ extension Application {
             showSession(a)
             await delay()
             check(m.active==a && area.canvas.texture != nil,"switch and refresh")
+            await testContextFile()
             await testWindows(a,b)
             stop(a)
             await delay()
             check(m.sessions.isEmpty && m.active==nil,"disconnect")
             await testProfileWindows()
+            await checkSSH()
             NSApp.terminate(nil)
         }
     }

@@ -179,6 +179,7 @@ final class Backdrop:NSView{
 final class Workspace:NSViewController{
     unowned let model:Model
     let canvas:Canvas
+    private let fileBackground=NSVisualEffectView()
     let bubbleControl=FloatControl()
     var bubble:NSView!
     var controls:NSView!
@@ -189,6 +190,10 @@ final class Workspace:NSViewController{
     let info=NSTextField(labelWithString:"")
     private var captions=[(SessionBarButton,String,String)]()
     let textMode=SessionBarButton()
+    let typingButton=SessionBarButton()
+    let winKey=SessionBarButton()
+    let attention=SessionBarButton()
+    private(set) var secure:SSHWorkspace?
     let pin=SessionBarButton()
     let waitLabel=NSTextField(labelWithString:L("connecting"))
     let spinner=NSProgressIndicator()
@@ -241,6 +246,12 @@ final class Workspace:NSViewController{
         view=TopLeftView(frame:NSRect(x:0,y:0,width:900,height:640))
         view.wantsLayer=true
         view.layer?.backgroundColor=NSColor.black.cgColor
+        fileBackground.material = .windowBackground
+        fileBackground.blendingMode = .withinWindow
+        fileBackground.isHidden=true
+        fileBackground.frame=view.bounds
+        fileBackground.autoresizingMask=[.width,.height]
+        view.addSubview(fileBackground)
         view.addSubview(canvas)
         spinner.style = .spinning
         spinner.controlSize = .regular
@@ -292,9 +303,10 @@ final class Workspace:NSViewController{
         let items:[NSView]=[
             button("","sidebar.left","switcher",#selector(toggleDrawer)),
             labels,
-            button("Win",nil,"startMenu",#selector(startMenu)),
-            button("Ctrl Alt Del",nil,"ctrlAltDel",#selector(secureAttention)),
+            button("Win",nil,"startMenu",#selector(startMenu),winKey),
+            button("Ctrl Alt Del",nil,"ctrlAltDel",#selector(secureAttention),attention),
             button("textMode",nil,"toggleMode",#selector(toggleText),textMode),
+            button("","keyboard.fill","disableTypingPreview",#selector(toggleTypingPreview),typingButton),
             button("","speaker.slash","enableSound",#selector(toggleSpeaker),speaker),
             button("","mic.slash","enableMic",#selector(toggleMicrophone),microphone),
             button("",separate ? "arrow.down.backward.square":"arrow.up.forward.square",
@@ -304,6 +316,7 @@ final class Workspace:NSViewController{
             button("","pin","pin",#selector(togglePin),pin),
             button("hide",nil,"hideBar",#selector(hidePanel),hideButton)]
         for item in items {stack.addArrangedSubview(item);stack.setVisibilityPriority(.mustHold,for:item)}
+        typingButton.isHidden=true
         controls=material(stack,22)
         view.addSubview(controls)
         backdrop.workspace=self
@@ -329,6 +342,7 @@ final class Workspace:NSViewController{
         bubbleControl.setAccessibilityLabel(L("showBar"))
         waitLabel.stringValue=model.session(canvas.id)?.status ?? L("connecting")
         updatePin()
+        updateTypingPreview()
         updateAudio(force:true)
     }
     private func updatePin(){
@@ -355,11 +369,28 @@ final class Workspace:NSViewController{
         guard isViewLoaded else{return}
         ready=false
         expanded=false
+        secure?.view.removeFromSuperview()
+        secure=nil
+        fileBackground.isHidden=true
+        controls.appearance=nil
+        view.layer?.backgroundColor=NSColor.black.cgColor
+        canvas.isHidden=false
         canvas.reset(0)
         spinner.stopAnimation(nil)
     }
     func status(_ s:Connection){
         let active=s.state=="active"
+        if s.kind.usesSSH && active && secure==nil,let panel=model.app?.sshPanels[s.id] {
+            secure=panel
+            fileBackground.isHidden=s.kind != .sftp
+            if let console=panel.console {
+                controls.appearance=NSAppearance(named:.darkAqua)
+                view.layer?.backgroundColor=console.layer?.backgroundColor
+            }
+            canvas.isHidden=true
+            showing=true
+            view.addSubview(panel.view,positioned:.below,relativeTo:waiting)
+        }
         name.stringValue=s.name
         waitLabel.stringValue=s.status
         let now=Date(),elapsed=max(0.01,now.timeIntervalSince(previousTime))
@@ -368,27 +399,35 @@ final class Workspace:NSViewController{
         previousFrames=s.frames
         let delay=s.rtt>0 ? "RTT \(s.rtt) \(L("milliseconds"))":"\(fps) \(L("rate"))"
         let size=canvas.remoteSize
-        let short=[s.transport,delay]
+        let short=s.kind.usesSSH ? [s.transport,s.address]:[s.transport,delay]
         var fields=short
         if size.width>0 {fields.append("\(Int(size.width)) × \(Int(size.height))")}
-        fields.append("\(s.scale)%")
+        if s.kind == .rdp {fields.append("\(s.scale)%")}
         let details=fields.joined(separator:"    ")
         // Drop whole fields rather than truncating a translated unit or number.
         let room=info.superview?.bounds.width ?? 0
-        let compact=s.transport.replacingOccurrences(of:" + ",with:"+")+"  "+delay
+        let compact=s.kind.usesSSH ? s.transport : s.transport.replacingOccurrences(of:" + ",with:"+")+"  "+delay
         let options=[details,short.joined(separator:"   "),compact]
         info.stringValue=options.first{($0 as NSString).size(withAttributes:[.font:info.font!]).width+3 <= room} ?? s.transport
         info.toolTip=s.address+"\n"+details
         name.toolTip=s.name+"\n"+s.address
-        if active != ready {ready=active;refresh();canvas.resized()}
+        if active != ready || winKey.isHidden != s.kind.usesSSH {
+            ready=active
+            refresh()
+            canvas.resized()
+        }
         updateAudio()
     }
     func refresh(){
         let panel=showing || !ready
-        for (index,item) in stack.arrangedSubviews.enumerated() where (2...4).contains(index) {
-            (item as? NSButton)?.isEnabled=ready
+        let native=secure != nil || model.session(canvas.id)?.kind.usesSSH == true
+        for button in [winKey,attention,textMode] {
+            button.isEnabled=ready && !native
+            button.isHidden=native
         }
+        pin.isHidden=native
         moveButton.isEnabled=ready
+        updateTypingPreview()
         updateAudio(force:true)
         if ready {spinner.stopAnimation(nil)}else{spinner.startAnimation(nil)}
         waiting.isHidden=ready
@@ -396,11 +435,13 @@ final class Workspace:NSViewController{
         controls.isHidden = !panel
         backdrop.isHidden = !expanded
         drawer.isHidden = !expanded
-        canvas.enabled=ready && !expanded
+        canvas.enabled=ready && !expanded && !native
         if !canvas.enabled {canvas.releaseInput()}
         updatePin()
         resize()
-        if let window=view.window {window.makeFirstResponder(canvas)}
+        if let secure {
+            if expanded {view.window?.makeFirstResponder(nil)} else {secure.focus()}
+        } else {view.window?.makeFirstResponder(canvas)}
     }
     func move(to origin:CGPoint){
         let w=max(1,view.bounds.width-62),h=max(1,view.bounds.height-62)
@@ -415,8 +456,9 @@ final class Workspace:NSViewController{
     func resize(){
         guard isViewLoaded,drawer != nil else{return}
         let b=view.bounds
-        let top:CGFloat=pinned ? inset:0
-        canvas.frame=CGRect(x:0,y:top,width:b.width,height:max(1,b.height-top))
+        let top:CGFloat=(secure == nil ? pinned:showing) ? inset:0
+        let frame=CGRect(x:0,y:top,width:b.width,height:max(1,b.height-top))
+        if let secure {secure.view.frame=frame} else {canvas.frame=frame}
         placeButton()
         stack.spacing=b.width<760 ? 2:6
         let w=min(b.width-20,940)
@@ -424,10 +466,32 @@ final class Workspace:NSViewController{
         backdrop.frame=b
         drawer.frame=CGRect(x:10,y:10,width:min(326,b.width-20),height:max(1,b.height-20))
     }
+    private func updateTypingPreview(){
+        guard ready,let preview=secure?.console?.typingPreview else {typingButton.isHidden=true;return}
+        let on=preview.enabled
+        let action=L(on ? "disableTypingPreview":"enableTypingPreview")
+        typingButton.isHidden=false
+        typingButton.image=NSImage(systemSymbolName:on ? "keyboard.fill":"keyboard",accessibilityDescription:action)
+        typingButton.contentTintColor=on ? .controlAccentColor:.labelColor
+        typingButton.toolTip=action
+        typingButton.setAccessibilityLabel(action)
+    }
+    @objc func toggleTypingPreview(){
+        guard let console=secure?.console else{return}
+        console.typingPreview.enabled.toggle()
+        updateTypingPreview()
+        console.focus()
+    }
     // Each button follows the current session, including moves between windows.
     // Lower two bits are live choices, the next two reflect login capabilities.
     func updateAudio(force:Bool=false){
-        let audio=ready ? model.session(canvas.id)?.audio ?? 0 : 0
+        let session=model.session(canvas.id)
+        let hide=session.map{$0.kind != .rdp} ?? false
+        if speaker.isHidden != hide {
+            speaker.isHidden=hide
+            microphone.isHidden=hide
+        }
+        let audio=ready ? session?.audio ?? 0 : 0
         if !force && lastAudio==audio {return}
         lastAudio=audio
         for (button,bit) in [(speaker,1),(microphone,2)] {
@@ -482,9 +546,12 @@ final class Workspace:NSViewController{
         }
     }
     @objc func openPanel(){showing=true;refresh()}
-    @objc func hidePanel(){pinned=false;showing=false;refresh()}
+    @objc func hidePanel(){if secure==nil {pinned=false};showing=false;refresh()}
     @objc func togglePin(){pinned.toggle();showing=true;refresh()}
-    func hotkey(){if pinned {hidePanel()}else{togglePin()}}
+    func hotkey(){
+        if secure != nil {showing.toggle();refresh();return}
+        if pinned {hidePanel()}else{togglePin()}
+    }
     @objc func startMenu(){if ready{canvas.chord([0x15b])}}
     @objc func secureAttention(){if ready{canvas.chord([29,56,0x153])}}
     @objc func toggleText(){

@@ -33,7 +33,7 @@ struct Sources:View {
     @ObservedObject var m:Model
     @LocalState var collapsed=Set<String>()
     var filtered:[PC] { m.computers.filter{pc in
-        m.search.isEmpty || [pc.name,pc.address,pc.folder,pc.user].contains{$0.localizedCaseInsensitiveContains(m.search)}
+        m.search.isEmpty || [pc.name,pc.address,pc.folder,pc.user,pc.kind.title].contains{$0.localizedCaseInsensitiveContains(m.search)}
     }}
     var selection:Binding<String?> {
         Binding(get:{filtered.contains(where:{$0.id==m.pc.id}) ? m.pc.id : nil},set:{value in
@@ -49,10 +49,10 @@ struct Sources:View {
         })){
             ForEach(rows) {pc in
                 HStack(spacing:10){
-                    Image(systemName:"desktopcomputer").font(.system(size:18)).frame(width:24).foregroundStyle(.secondary)
+                    Image(systemName:pc.kind.icon).font(.system(size:18)).frame(width:24).foregroundStyle(.secondary)
                     VStack(alignment:.leading,spacing:3){
                         Text(pc.name).lineLimit(1)
-                        Text(pc.address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(verbatim:pc.kind.title+"   "+pc.address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 .padding(.vertical,5).frame(maxWidth:.infinity,alignment:.leading)
@@ -64,7 +64,7 @@ struct Sources:View {
                     Button(L("connect")){m.select(pc);if m.pc.id==pc.id {m.save(connect:true)}}
                     Button(L("editPC")){m.select(pc)}
                     if let fp=m.pins[pc.id] {
-                        Button(L("forgetCert")+"…"){m.forgetCertificate(pc,fingerprint:fp)}
+                        Button(pc.kind.forgetTitle+"…"){m.forgetCertificate(pc,fingerprint:fp)}
                     }
                     Divider()
                     Button(L("delete")+"…",role:.destructive){m.select(pc);if m.pc.id==pc.id {m.remove()}}
@@ -169,51 +169,110 @@ struct Editor:View {
     var size:Binding<[Int]> {
         Binding(get:{m.pc.fit ? []:m.pc.size},set:{value in m.pc.fit=value.isEmpty;if !value.isEmpty {m.pc.size=value}})
     }
+    private var vncRoute:some View {
+        let profiles=m.computers.filter{$0.kind == .ssh}
+        let selected=profiles.first{$0.id == m.pc.sshTunnel}
+        let valid=selected.map{($0.remember || $0.privateKey != nil) && !$0.user.isEmpty &&
+            $0.host.lowercased()==m.pc.host.lowercased()} ?? false
+        let direct=m.pc.sshTunnel==nil
+        let hint=direct ? "vncHint" : !valid ? "error.vncTunnelProfile" :
+            m.pins[m.pc.sshTunnel ?? ""]==nil ? "error.vncTunnelKey" : "vncTunnelHint"
+        return Group {
+            Picker(L("vncTunnel"),selection:Binding(get:{m.pc.sshTunnel ?? ""},set:{ id in
+                m.pc.sshTunnel=id.isEmpty ? nil:id
+                if let profile=profiles.first(where:{$0.id==id}) {m.pc.host=profile.host}
+            })){
+                Text(L("vncDirect")).tag("")
+                if let id=m.pc.sshTunnel,selected==nil {Text(L("error.profile")).tag(id)}
+                ForEach(profiles){ profile in
+                    Text(verbatim:profile.title+"  ("+profile.address+")").tag(profile.id)
+                }
+            }
+            Label(L(hint),systemImage:direct ? "lock.open":hint=="vncTunnelHint" ? "lock.fill":"exclamationmark.triangle")
+                .font(.callout).foregroundStyle(hint.hasPrefix("error.") ? Color.orange : Color.secondary)
+                .fixedSize(horizontal:false,vertical:true)
+        }
+    }
+    @ViewBuilder var credentials:some View {
+        if m.pc.kind.usesSSH {
+            Picker(L("sshAuthMethod"),selection:Binding(get:{m.pc.privateKey != nil},set:m.selectKeyLogin)) {
+                Text(L("password")).tag(false)
+                Text(L("sshPrivateKey")).tag(true)
+            }
+        }
+        if let path=m.pc.privateKey, m.pc.kind.usesSSH {
+            LabeledContent(L("sshPrivateKey")){
+                if !path.isEmpty {
+                    Label(URL(fileURLWithPath:path).lastPathComponent,systemImage:"key")
+                        .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).help(path)
+                }
+                Button(L("sshChooseKey"),action:m.choosePrivateKey)
+            }
+            SecureField(L("sshPassphrase"),text:$m.passphrase,prompt:Text(L("sshOptional")))
+                .focused($field,equals:"passphrase").onSubmit{m.save(connect:true)}
+        } else {
+            SecureField(L("password"),text:$m.password,prompt:Text(m.hasPassword ? L("stored"):m.pc.kind.passwordHint))
+                .focused($field,equals:"password").onSubmit{m.save(connect:true)}
+            Toggle(L("remember"),isOn:$m.pc.remember).toggleStyle(.switch)
+        }
+    }
     var details:some View {
         Form{
             Section{
+                if m.pc.id.isEmpty {
+                    Picker(L("protocol"),selection:Binding(get:{m.pc.kind},set:m.selectProtocol)){
+                        ForEach(DesktopProtocol.allCases,id:\.self){kind in Text(verbatim:kind.title).tag(kind)}
+                    }.pickerStyle(.segmented)
+                }
                 TextField(L("name"),text:$m.pc.name,prompt:Text(L("nameHint"))).focused($field,equals:"name")
                 TextField(L("computer"),text:$m.pc.host,prompt:Text(L("hostHint"))).focused($field,equals:"host")
-                TextField(L("port"),text:$m.pc.port,prompt:Text("3389"))
+                    .disabled(m.pc.sshTunnel != nil)
+                TextField(L("port"),text:$m.pc.port,prompt:Text(m.pc.kind.defaultPort))
                 Picker(L("folder"),selection:$m.pc.folder){
                     Text(L("ungrouped")).tag("")
                     ForEach(m.names,id:\.self){ name in Text(name).tag(name)}
                 }
             }
             Section(L("account")){
-                TextField(L("username"),text:$m.pc.user,prompt:Text(L("loginHint"))).focused($field,equals:"user")
-                SecureField(L("password"),text:$m.password,prompt:Text(m.hasPassword ? L("stored"):L("passwordHint")))
-                    .focused($field,equals:"password").onSubmit{m.save(connect:true)}
-                Toggle(L("remember"),isOn:$m.pc.remember).toggleStyle(.switch)
+                if m.pc.kind != .vnc {
+                    TextField(L("username"),text:$m.pc.user,prompt:Text(L(m.pc.kind.usesSSH ? "sshUser":"loginHint"))).focused($field,equals:"user")
+                } else {
+                    vncRoute
+                }
+                credentials
             }
-            Section(L("audio")){
-                Toggle(isOn:$m.pc.audio.playback){
-                    Label(L("playback"),systemImage:"speaker.wave.2")
-                }.toggleStyle(.switch)
-                Toggle(isOn:$m.pc.audio.microphone){
-                    Label(L("microphone"),systemImage:"mic")
-                }.toggleStyle(.switch)
-                Toggle(isOn:$m.pc.audio.live){
-                    Label(L("liveAudio"),systemImage:"slider.horizontal.3")
-                }.toggleStyle(.switch).help(L("liveCost"))
-                if m.pc.audio.live {
-                    Text(L("liveCost")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            if m.pc.kind == .rdp {
+                Section(L("audio")){
+                    Toggle(isOn:$m.pc.audio.playback){
+                        Label(L("playback"),systemImage:"speaker.wave.2")
+                    }.toggleStyle(.switch)
+                    Toggle(isOn:$m.pc.audio.microphone){
+                        Label(L("microphone"),systemImage:"mic")
+                    }.toggleStyle(.switch)
+                    Toggle(isOn:$m.pc.audio.live){
+                        Label(L("liveAudio"),systemImage:"slider.horizontal.3")
+                    }.toggleStyle(.switch).help(L("liveCost"))
+                    if m.pc.audio.live {
+                        Text(L("liveCost")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    }
                 }
             }
             Section(L("display")){
                 Toggle(L("separate"),isOn:$m.pc.separate).toggleStyle(.switch)
                     .help(L("rememberFrame"))
-                Picker(selection:size){
-                    Text(L("fit")).tag([Int]())
-                    Divider()
-                    ForEach(sizeChoices,id:\.self){v in Text(verbatim:"\(v[0]) × \(v[1])").tag(v)}
-                }label:{Text(L("resolution"))}
-                Picker(L("scale"),selection:$m.pc.scale){
-                    ForEach([100,125,150,175,200,250,300,400,500],id:\.self){v in Text(verbatim:"\(v)% (\(v*96/100) DPI)").tag(v)}
-                }
-                Picker(L("transport"),selection:$m.pc.udp){
-                    Text(L("autoTransport")).tag(true)
-                    Text(L("tcpOnly")).tag(false)
+                if m.pc.kind == .rdp {
+                    Picker(selection:size){
+                        Text(L("fit")).tag([Int]())
+                        Divider()
+                        ForEach(sizeChoices,id:\.self){v in Text(verbatim:"\(v[0]) × \(v[1])").tag(v)}
+                    }label:{Text(L("resolution"))}
+                    Picker(L("scale"),selection:$m.pc.scale){
+                        ForEach([100,125,150,175,200,250,300,400,500],id:\.self){v in Text(verbatim:"\(v)% (\(v*96/100) DPI)").tag(v)}
+                    }
+                    Picker(L("transport"),selection:$m.pc.udp){
+                        Text(L("autoTransport")).tag(true)
+                        Text(L("tcpOnly")).tag(false)
+                    }
                 }
             }
         }.formStyle(.grouped).scrollContentBackground(.hidden)
@@ -221,10 +280,10 @@ struct Editor:View {
     var body:some View{
         VStack(spacing:0){
             HStack(spacing:16){
-                Image(systemName:"desktopcomputer").font(.system(size:39,weight:.medium)).foregroundStyle(Color.accentColor.gradient)
+                Image(systemName:m.pc.kind.icon).font(.system(size:39,weight:.medium)).foregroundStyle(Color.accentColor.gradient)
                 VStack(alignment:.leading,spacing:4){
                     Text(m.pc.title).font(.title2.weight(.semibold)).lineLimit(1)
-                    Text(m.pc.host.isEmpty ? L("direct"):m.pc.address)
+                    Text(verbatim:m.pc.host.isEmpty ? (m.pc.kind == .rdp ? L("direct"):m.pc.kind.title) : m.pc.kind.title+"   "+m.pc.address)
                         .foregroundStyle(.secondary).lineLimit(1).textSelection(.enabled)
                 }
                 Spacer()
@@ -251,6 +310,9 @@ struct Editor:View {
         }
         .background(Color(nsColor:.windowBackgroundColor))
         .onChange(of:m.focus){_,next in if !next.isEmpty {field=next;m.focus=""}}
+        .sheet(item:$m.invitation){item in InvitationView(invitation:item,open:{viewer in
+            m.app?.showViewer(viewer)
+        }){m.invitation=nil}}
         .sheet(item:$m.review){review in ImportView(m:m,review:review)}
         .onDrop(of:[UTType.fileURL],isTargeted:nil){providers in
             Task{@MainActor in
@@ -259,7 +321,14 @@ struct Editor:View {
                     if let data=try? await provider.loadItem(forTypeIdentifier:UTType.fileURL.identifier) as? Data,
                        let url=URL(dataRepresentation:data,relativeTo:nil),url.isFileURL {paths.append(url.path)}
                 }
-                if !paths.isEmpty {m.load(paths)}
+                let invitations=paths.map{URL(fileURLWithPath:$0)}.filter{$0.pathExtension.lowercased()=="msrcincident"}
+                if invitations.isEmpty {
+                    if !paths.isEmpty {m.load(paths)}
+                } else if paths.count==1,let url=invitations.first {
+                    m.app?.reviewInvitation(url)
+                } else {
+                    m.tell("error.raFile",true)
+                }
             }
             return true
         }

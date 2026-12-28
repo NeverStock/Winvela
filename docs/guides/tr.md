@@ -11,6 +11,51 @@
 
 **İçe Aktar** ile Windows App’ten veya `.rdp` dosyalarından bağlantıları seçin. Dosyaları forma da sürükleyebilirsiniz. Kaydetmeden önce adresleri ve hesapları gözden geçirin. Winvela parolaları içe aktarmaz, RemoteApp ve RD Gateway profillerini atlar. Windows App’ten dışa aktarma kullanılamıyorsa `.rdp` dosyalarını kullanın.
 
+## Uzaktan Yardım
+
+**Dosya → Windows davetini denetle…**
+
+`.msrcIncident` (v2) — Davet parolasını girin. Winvela dosyayı bu Mac’te denetler. Bilgisayara bağlanmaz veya parolayı kaydetmez.
+
+**Görüntüleme iste** (SHA-2) — Deneysel. Güvenilir bir ağda veya VPN’de tek bir adres seçin. Windows kullanıcısı izin verdiğinde ekran görünür. **Kontrol iste** düğmesine tıklayın ve Windows kullanıcısının ayrıca onay vermesini bekleyin. Yalnızca görüntüleme moduna dönmek için **Esc** tuşuna basın.
+
+## VNC
+
+**⌘N** → **Protokol** → **VNC**
+
+**VNC** seçeneğini belirleyip sunucu adresini, bağlantı noktasını (genellikle 5900) ve VNC parolasını girin. 1 ile 8 arasında yazdırılabilir ASCII karakteri girin.
+
+Çözünürlüğü sunucu belirler. Ses, paylaşılan pano ve Windows ekran ayarları yalnızca RDP ile kullanılabilir.
+
+Doğrudan VNC bağlantısı oturumu şifrelemez. Güvenilir bir ağ veya VPN ve ayrı bir VNC parolası kullanın.
+
+Önce aynı bilgisayara SSH ile bağlanın. Sunucu anahtarını doğrulayıp kaydedin. **SSH tüneli** alanında parolası kaydedilmiş veya parola gerektirmeyen bir özel anahtar kullanan SSH profilini seçin. VNC sunucusunda yalnızca yerel bağlantılara izin verin. Winvela, SSH üzerinden `127.0.0.1` adresindeki VNC bağlantı noktasına bağlanır. Tünel başarısız olursa doğrudan bağlantı kurmayı denemez.
+
+## SSH ve SFTP
+
+**⌘N** tuşlarına basın. Yerleşik terminali kullanmak için **SSH**, dosyalara göz atmak için **SFTP** seçeneğini belirleyin. Her protokol için ayrı bir profil oluşturun. Sunucu adresini, bağlantı noktasını (genellikle 22) ve kullanıcı adını girin. “**Kimlik doğrulama**” alanında giriş yöntemini seçin.
+
+- Varsayılan seçenek “**Parola**”dır. Sunucu parolasını girin. “**Giriş bilgilerini Anahtar Zinciri’ne kaydet**” seçeneğini açarsanız Winvela, SSH ve SFTP parolalarını ayrı ayrı kaydeder.
+- Anahtarla giriş için “**Özel anahtar**” seçeneğini belirleyip “**Anahtar seç…**” düğmesine tıklayın. Genellikle gizli `~/.ssh` klasöründe bulunan özel anahtar dosyasını açın. `.pub` uzantılı dosya açık anahtarı içerir. Özel anahtar şifreliyse her bağlantıda anahtar parolasını girin. Profilde yalnızca anahtarın dosya yolu saklanır. Winvela anahtar parolasını kaydetmez.
+
+“**Bağlan**” düğmesine tıklayın. Sunucu anahtarının SHA-256 parmak izini güvenilir bir iletişim kanalı üzerinden sunucu yöneticisiyle doğrulayın. Aynı adres ve bağlantı noktasında hem SSH hem de SFTP için bu anahtara güvenmek üzere “**Hatırla ve bağlan**” seçeneğini belirleyin. Anahtar değişirse kabul etmeden önce yeni parmak izini doğrulayın. Emin değilseniz bağlantıyı iptal edin.
+
+**SSH** terminalinde Winvela, sunucunun her satırdaki ilk karakteri göstermesini bekler ve ardından diğer karakterleri hemen gösterir. Uzak programlar girişi uyarı vermeden gizleyebilir. Gizli bilgileri yazmadan önce araç çubuğundaki klavye düğmesiyle önizlemeyi kapatın. Bu ayar geçerli oturum boyunca korunur.
+
+**SFTP** penceresinde bir klasörü açmak için çift tıklayın. Bir üst klasöre geçmek için **⌘↑** tuşlarına basın. Mac’teki dosya ve klasörleri seçip sunucuda açık olan klasöre göndermek için “**Yükle**” düğmesine tıklayın. İndirmek için sunucudaki öğeleri seçin, “**İndir**” düğmesine tıklayın ve Mac’te bir klasör seçin. Ayrı öğeler için **⌘**, bir aralık için **Shift** tuşunu basılı tutun.
+
+Her iki yönde boş klasörler dahil tüm alt klasörler aktarılır. Sembolik bağlantıları ve özel dosyaları seçiminizden çıkarın. Aynı adları taşıyan öğelerin bulunmadığı bir hedef seçin. Winvela mevcut verilerin üzerine yazmaz. Aktarım hızını ve kalan süreyi izleyebilir veya aktarımı iptal edebilirsiniz.
+
+## Winvela MCP
+
+**⌘,** → **Yapay zekâ aracıları** → **MCP…**
+
+Yerel aracıların görebileceği bağlantıları seçin. Liste erişimini, her bağlantıyı ve denetimi ayrı ayrı onaylayın. Winvela açık kalsın.
+
+MCP’yi açın ve yapılandırmayı istemcinize kopyalayın. Aracı komut çalıştırabilir ve ekran içeriğini hizmet sağlayıcısına gönderebilir. Bağlantıyı kesmeden denetimi geri almak için **Durdur** düğmesine basın. İzin 5 dakika işlem yapılmadığında veya toplam 15 dakika sonra sona erer.
+
+[Winvela MCP (EN)](../mcp.md)
+
 ## Birden fazla masaüstüyle çalışma
 
 Araç çubuğunu açmak için yüzen düğmeye tıklayın. Düğmeyi sürükleyerek taşıyabilirsiniz. Kenar çubuğu simgesi oturumları ve bağlantıları listeler. Çubuğu kapatmak için **Gizle** düğmesine tıklayın veya masaüstünün üzerinde yer ayırmak için çubuğu sabitleyin.
@@ -62,4 +107,4 @@ Oturumlarınızı sonlandırıp Winvela’dan normal şekilde çıkın. Uygulama
 
 ## Yerel veriler
 
-Profiller, hesap adları, ayarlar ve sertifika parmak izleri `~/Library/Application Support/Winvela/` klasöründe tutulur. Pencere konumları için `local.winvela.rdp` tercih alanı kullanılır. Yerleşik Winvela Access hizmeti parolaları macOS Anahtar Zinciri’nde saklar. Anahtar Zinciri istemi yerel giriş bilgileriyle ilgilidir. Sertifika denetimi uzak bilgisayarın kimliğini doğrular.
+Profiller, hesap adları, ayarlar ve RDP sertifikaları ile SSH sunucu anahtarlarının parmak izleri `~/Library/Application Support/Winvela/` klasöründe tutulur. Pencere konumları için `local.winvela.rdp` tercih alanı kullanılır. Yerleşik Winvela Access hizmeti parolaları macOS Anahtar Zinciri’nde saklar. Anahtar Zinciri istemi yerel giriş bilgileriyle ilgilidir. Sertifika denetimi uzak bilgisayarın kimliğini doğrular.

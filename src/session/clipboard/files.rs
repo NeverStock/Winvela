@@ -323,7 +323,7 @@ impl Staging {
 }
 // Keep the quarantine mark on both the files and the enclosing folders
 // when Finder subsequently copies the selection out of the staging area.
-fn quarantine(f: &File) -> Result<()> {
+pub(in crate::session) fn quarantine(f: &File) -> Result<()> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

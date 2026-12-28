@@ -18,7 +18,7 @@ final class ClipboardFiles {
     var receiving=false
     var offering=false
     var busy:Bool {receiving || offering}
-    private var retained:(folder:URL,change:Int)?
+    private var retained:(folder:URL,change:Int,original:[String])?
     private var action:(()->Void)?
 
     init(){
@@ -56,6 +56,11 @@ final class ClipboardFiles {
                   (url.host ?? "").isEmpty || url.host=="localhost",url.path.hasPrefix("/") else{return nil}
             names.append(url.path)
         }
+        // NSURL uses decomposed Unicode in file paths. Relay the original
+        // Windows spelling only for the same, unchanged pasteboard selection.
+        if let retained,retained.change==board.changeCount,retained.original==names {
+            names=retained.original
+        }
         return try? JSONEncoder().encode(names)
     }
 
@@ -71,7 +76,7 @@ final class ClipboardFiles {
         board.clearContents()
         expire(board)
         let ok=board.writeObjects(urls)
-        retained=(folder,ok ? board.changeCount : -1)
+        retained=(folder,ok ? board.changeCount : -1,names)
         show(canvas,L(ok ? "filesReady":"filesFailed"))
         return ok
     }

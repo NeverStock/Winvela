@@ -1,4 +1,9 @@
 mod clipboard;
+mod network;
+mod ssh;
+mod vnc;
+use crate::library::Protocol;
+pub(crate) use vnc::validate_vnc_password;
 pub use clipboard::Receive;
 pub(crate) use clipboard::{Progress, FILES};
 #[derive(Clone, Copy, Default)]
@@ -62,11 +67,20 @@ extern "C" {
     fn vk_notify(s: Handle, stop: i32);
     fn vk_free(s: Handle);
 }
+pub(crate) struct Tunnel {
+    pub port: u16,
+    pub pin: String,
+    pub user: String,
+    pub private_key: Option<std::path::PathBuf>,
+    pub password: Zeroizing<String>,
+}
 pub struct Profile {
+    pub kind: Protocol,
     pub pin: Option<String>,
     pub host: String,
     pub port: u16,
     pub user: String,
+    pub private_key: Option<std::path::PathBuf>,
     pub password: Zeroizing<String>,
     pub size: [u32; 2],
     pub scale: u32,
@@ -162,16 +176,37 @@ struct Shared {
     // Session lifetime and cross-thread wakeup share this lock. Only the worker
     // calls the protocol library, except for its thread-safe wake/cancel functions.
     handle: Mutex<usize>,
+    io_wake: Option<network::Wake>,
+    ssh: Option<ssh::Pipe>,
     queue: Mutex<Vec<Action>>,
     layout: AtomicU64,
     clip: Mutex<clipboard::Clipboard>,
 }
 impl Shared {
+    fn publish(&self, pixels: &[u8], size: [usize; 2], stride: usize, rect: [usize; 4]) -> bool {
+        let Ok(mut frame) = self.surface.lock() else { return false };
+        let wake = frame.dirty.is_none();
+        frame.update(pixels, size, stride, rect);
+        drop(frame);
+        self.frames.fetch_add(1, Relaxed);
+        if wake {
+            self.gui.request_repaint()
+        }
+        true
+    }
     fn status(&self, s: State) {
         let _ = self.tx.send(s);
         self.gui.request_repaint();
     }
     fn wake(&self, stop: bool) {
+        if let Some(wake) = &self.io_wake {
+            if stop {
+                if let Some(pipe) = &self.ssh { pipe.close(); }
+                wake.interrupt();
+            }
+            wake.signal();
+            return;
+        }
         let guard = self.handle.lock().unwrap();
         if *guard != 0 {
             unsafe { vk_notify(*guard as Handle, stop.into()) }
@@ -210,18 +245,8 @@ unsafe extern "C" fn vk_frame(
     if r[0] >= r[2] || r[1] >= r[3] {
         return 1;
     }
-    let Ok(mut frame) = s.surface.lock() else {
-        return 0;
-    };
-    let wake = frame.dirty.is_none();
     let bytes = std::slice::from_raw_parts(src, stride as usize * h as usize);
-    frame.update(bytes, [w as usize, h as usize], stride as usize, r);
-    drop(frame);
-    s.frames.fetch_add(1, Relaxed);
-    if wake {
-        s.gui.request_repaint()
-    }
-    1
+    s.publish(bytes, [w as usize, h as usize], stride as usize, r).into()
 }
 unsafe fn text(p: *const c_char) -> String {
     if p.is_null() {
@@ -288,12 +313,16 @@ pub struct Session {
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
+    #[cfg(test)]
     pub fn start(gui: Context, p: Profile) -> Self {
+        Self::start_with_tunnel(gui, p, None)
+    }
+    pub(crate) fn start_with_tunnel(gui: Context, p: Profile, tunnel: Option<Tunnel>) -> Self {
         let (tx, rx) = mpsc::channel();
         let shared = Arc::new(Shared {
             host: p.host.clone(),
-            port: p.port,
-            pin: p.pin.clone(),
+            port: tunnel.as_ref().map_or(p.port, |ssh| ssh.port),
+            pin: tunnel.as_ref().map(|ssh| ssh.pin.clone()).or_else(|| p.pin.clone()),
             gui,
             tx,
             stop: false.into(),
@@ -302,16 +331,24 @@ impl Session {
             udp: 0.into(),
             rtt: 0.into(),
             handle: Mutex::new(0),
+            io_wake: (p.kind != Protocol::Rdp).then(network::Wake::default),
+            ssh: p.kind.ssh().then(ssh::Pipe::default),
             queue: Mutex::default(),
             layout: 0.into(),
             clip: Mutex::default(),
         });
         let s = shared.clone();
         let spawn = thread::Builder::new()
-            .name("RDP".to_owned())
+            .name(format!("{:?}", p.kind))
             .stack_size(8 * 1024 * 1024)
             .spawn(move || {
-                let msg = run(&s, p).err().unwrap_or_default();
+                let result = match p.kind {
+                    Protocol::Rdp => run_rdp(&s, p),
+                    Protocol::Vnc => vnc::run(&s, p, tunnel),
+                    Protocol::Ssh | Protocol::Sftp => ssh::run(&s, p),
+                };
+                if let Some(wake) = &s.io_wake { wake.interrupt(); }
+                let msg = result.err().unwrap_or_default();
                 s.status(State::Ended(if s.stop.load(Acquire) {
                     String::new()
                 } else {
@@ -354,6 +391,17 @@ impl Session {
             self.shared.rtt.load(Relaxed),
         )
     }
+    // This copy must not consume the Metal renderer's dirty rectangle.
+    pub fn agent_size(&self) -> [usize; 2] {
+        self.shared.surface.lock().unwrap().size
+    }
+    pub unsafe fn agent_frame(&self, user: *mut c_void, copy: Upload) {
+        let surface = self.shared.surface.lock().unwrap();
+        let [w,h] = surface.size;
+        if w > 0 && h > 0 && w*h <= 16_777_216 && surface.pixels.len()==w*h*4 {
+            copy(user,surface.pixels.as_ptr(),w as _,h as _,0,0,w as _,h as _);
+        }
+    }
     // The synchronous callback copies only dirty rows into Metal staging memory.
     // Pointers into the surface never outlive the guard.
     pub unsafe fn upload(&self, user: *mut c_void, copy: Upload, full: bool) {
@@ -381,7 +429,7 @@ impl Session {
         self.shared.surface.lock().unwrap().take()
     }
     pub fn send(&self, items: &[Action]) {
-        if items.is_empty() || self.shared.stop.load(Acquire) {
+        if self.shared.ssh.is_some() || items.is_empty() || self.shared.stop.load(Acquire) {
             return;
         }
         let mut q = self.shared.queue.lock().unwrap();
@@ -423,7 +471,7 @@ impl Drop for Session {
         }
     }
 }
-fn run(shared: &Shared, p: Profile) -> Result<(), String> {
+fn run_rdp(shared: &Shared, p: Profile) -> Result<(), String> {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| unsafe { vk_init() });
     let (domain, user) = p.user.split_once('\\').unwrap_or(("", &p.user));
@@ -628,10 +676,12 @@ mod tests {
             let mut s = Session::start(
                 Context::default(),
                 Profile {
+                    kind: Protocol::Rdp,
                     pin: None,
                     host: "127.0.0.1".into(),
                     port: 33967,
                     user: "unit".into(),
+                    private_key: None,
                     password: Zeroizing::new("sample".into()),
                     size: [1280, 800],
                     scale: 100,
@@ -744,10 +794,12 @@ mod tests {
             Session::start(
                 ctx.clone(),
                 Profile {
+                    kind: Protocol::Rdp,
                     pin: None,
                     host: "127.0.0.1".into(),
                     port: 33967,
                     user: "unit".into(),
+                    private_key: None,
                     password: Zeroizing::new("sample".into()),
                     size,
                     fit_window: false,
@@ -833,10 +885,12 @@ mod tests {
         let mut s = Session::start(
             Context::default(),
             Profile {
+                kind: Protocol::Rdp,
                 pin: None,
                 host: "127.0.0.1".into(),
                 port: 33967,
                 user: "unit".into(),
+                private_key: None,
                 password: Zeroizing::new("sample".into()),
                 size: [1024, 768],
                 scale: 150,

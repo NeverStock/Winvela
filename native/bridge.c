@@ -37,6 +37,7 @@ typedef struct {
     struct SessionAudio* audio;
 } Session;
 #include "audio.h"
+#include "assistance.h"
 #include "clipboard.h"
 
 extern int vk_frame(void*,const BYTE*,int,int,int,int,int,int,int);
@@ -184,10 +185,14 @@ static BOOL init(freerdp* i,rdpContext* c) {
 }
 static void nop(freerdp* i, rdpContext* c) { (void)i;(void)c; }
 static int ok(rdpContext* c) { (void)c; return 0; }
-void vk_init(void) {
+static void vk_initialize_once(void) {
     (void)freerdp_setApplicationDetails("Winvela","WinvelaRDP",1);
     WLog_SetLogLevel(WLog_GetRoot(),WLOG_ERROR);
     (void)freerdp_register_addin_provider(audio_provider,0);
+}
+void vk_init(void) {
+    static pthread_once_t once=PTHREAD_ONCE_INIT;
+    pthread_once(&once,vk_initialize_once);
 }
 void* vk_new(void* owner) {
     RDP_CLIENT_ENTRY_POINTS ep={0};

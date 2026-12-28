@@ -11,6 +11,51 @@
 
 Con **Importar** puedes seleccionar conexiones de Windows App o archivos `.rdp`. También puedes arrastrar los archivos al formulario. Revisa las direcciones y cuentas antes de guardar. Winvela descarta las contraseñas y omite los perfiles de RemoteApp y RD Gateway. Si no puedes exportar desde Windows App, usa archivos `.rdp`.
 
+## Asistencia remota
+
+**Archivo → Verificar invitación de Windows…**
+
+`.msrcIncident` (v2) — Introduce la contraseña de la invitación. Winvela comprueba el archivo en este Mac sin conectarse al PC ni guardar la contraseña.
+
+**Solicitar acceso visual** (SHA-2) — Función experimental. Selecciona una dirección en una red de confianza o una VPN. La pantalla aparecerá cuando el usuario de Windows lo permita. Haz clic en **Solicitar control** y espera a que el usuario de Windows autorice el control por separado. Pulsa **Esc** para volver al modo de solo visualización.
+
+## VNC
+
+**⌘N** → **Protocolo** → **VNC**
+
+Elige **VNC** e introduce la dirección del servidor, el puerto (normalmente 5900) y la contraseña VNC. Introduce de 1 a 8 caracteres ASCII imprimibles.
+
+El servidor determina la resolución. El audio, el portapapeles compartido y los ajustes de pantalla de Windows solo están disponibles con RDP.
+
+Una conexión VNC directa no cifra la sesión. Usa una red de confianza o una VPN y una contraseña exclusiva para VNC.
+
+Conéctate primero por SSH al mismo equipo. Verifica y guarda la clave del servidor. En **Túnel SSH**, elige un perfil SSH con una contraseña guardada o una clave privada sin frase de contraseña. Configura el servidor VNC para aceptar solo conexiones locales. Winvela accede al puerto VNC de `127.0.0.1` a través de SSH. Si falla el túnel, no intenta una conexión directa.
+
+## SSH y SFTP
+
+Pulsa **⌘N** y elige **SSH** para usar el terminal integrado o **SFTP** para explorar archivos. Crea un perfil para cada protocolo. Introduce la dirección del servidor, el puerto (normalmente 22) y el nombre de usuario. Elige el método en **Autenticación**.
+
+- **Contraseña** es la opción predeterminada. Introduce la contraseña del servidor. Si activas **Guardar credenciales en el llavero**, Winvela guardará las contraseñas de SSH y SFTP por separado.
+- Para usar una clave, selecciona **Clave privada** y pulsa **Elegir clave…**. Abre el archivo de clave privada, que suele estar en la carpeta oculta `~/.ssh`. El archivo `.pub` contiene la clave pública. Si la clave privada está cifrada, introduce su frase de contraseña en cada conexión. El perfil solo guarda la ruta de la clave. Winvela no guarda la frase de contraseña.
+
+Pulsa **Conectar**. Verifica la huella SHA-256 de la clave del servidor con el administrador por un canal de confianza. Elige **Recordar y conectar** para confiar en la clave tanto en SSH como en SFTP si coinciden la dirección y el puerto. Si la clave cambia, verifica la nueva huella antes de aceptarla. En caso de duda, cancela la conexión.
+
+En el terminal **SSH**, Winvela espera a que el servidor muestre el primer carácter de cada línea y luego muestra los siguientes al instante. Los programas remotos pueden ocultar la entrada sin avisar. Antes de escribir datos confidenciales, desactiva la vista previa con el botón del teclado de la barra de herramientas. El ajuste se aplica a la sesión actual.
+
+En **SFTP**, haz doble clic en una carpeta para abrirla o pulsa **⌘↑** para subir un nivel. Pulsa **Subir** para seleccionar archivos y carpetas del Mac y enviarlos a la carpeta abierta en el servidor. Para descargarlos, selecciona los elementos en el servidor, pulsa **Descargar** y elige una carpeta en el Mac. Mantén pulsada **⌘** para seleccionar elementos sueltos o **Mayús** (**Shift**) para un intervalo.
+
+En ambas direcciones se transfieren todas las subcarpetas, incluso las vacías. Excluye los enlaces simbólicos y los archivos especiales. Elige un destino sin elementos con los mismos nombres. Winvela no sobrescribe los datos existentes. Puedes consultar la velocidad y el tiempo restante o cancelar la transferencia.
+
+## Winvela MCP
+
+**⌘,** → **Agentes de IA** → **MCP…**
+
+Elige qué conexiones ven los agentes locales. Confirma por separado el acceso a la lista, cada conexión y el control. Mantén Winvela abierta.
+
+Activa MCP y copia la configuración en tu cliente. El agente puede ejecutar comandos y enviar el contenido de la pantalla a su proveedor. Pulsa **Detener** para retirar el control sin desconectarte. El permiso caduca tras 5 minutos de inactividad o 15 minutos en total.
+
+[Winvela MCP (EN)](../mcp.md)
+
 ## Trabajar con varios escritorios
 
 Pulsa el botón flotante para mostrar la barra de herramientas. Arrástralo para moverlo. El icono de la barra lateral muestra las sesiones y conexiones. Pulsa **Ocultar** para ocultar la barra o fíjala para reservar espacio encima del escritorio.
@@ -62,4 +107,4 @@ Termina las sesiones y sal de Winvela de la forma habitual. La próxima vez se a
 
 ## Datos locales
 
-Los perfiles, nombres de cuenta, ajustes y huellas de certificados se guardan en `~/Library/Application Support/Winvela/`. Las posiciones de las ventanas usan el dominio de preferencias `local.winvela.rdp`. El servicio integrado Winvela Access guarda las contraseñas en el llavero de macOS. Un aviso del llavero se refiere a credenciales locales. La verificación de un certificado confirma la identidad del PC remoto.
+Los perfiles, nombres de cuenta, ajustes y huellas de certificados RDP y de claves de servidor SSH se guardan en `~/Library/Application Support/Winvela/`. Las posiciones de las ventanas usan el dominio de preferencias `local.winvela.rdp`. El servicio integrado Winvela Access guarda las contraseñas en el llavero de macOS. Un aviso del llavero se refiere a credenciales locales. La verificación de un certificado confirma la identidad del PC remoto.

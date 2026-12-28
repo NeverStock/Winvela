@@ -26,6 +26,7 @@ xcuserdata/
 .env
 .env.*
 *.rdp
+*.[mM][sS][rR][cC][iI][nN][cC][iI][dD][eE][nN][tT]
 *-v[0-9]*.json
 *.keychain*
 *.mobileprovision

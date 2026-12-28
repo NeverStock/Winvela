@@ -1,4 +1,5 @@
 mod files;
+pub(super) use files::quarantine;
 mod progress;
 use super::{Handle, Session, Shared};
 use files::Transfer;
