@@ -203,7 +203,10 @@ final class Model: ObservableObject {
     func absorb(_ data:Reply) {
         if let profiles = data.vpns {vpns=profiles}
         if let pins = data.pins {self.pins=pins}
-        if let items = data.items {computers=items}
+        if let items = data.items,items != computers {
+            computers=items
+            app?.agents.profilesChanged()
+        }
         if let groups = data.folders {folders=groups}
         if let msg=data.error ?? data.warning, !msg.isEmpty {tell(msg,true)}
     }

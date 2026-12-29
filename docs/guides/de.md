@@ -1,6 +1,6 @@
 # Winvela verwenden
 
-**Winvela 0.28.1** | macOS 14+ | Apple silicon
+**Winvela 0.28.3** | macOS 14+ | Apple silicon
 
 [Alle Sprachen](../../README.md#user-guides) | [RDP](#mit-einem-pc-verbinden) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-und-sftp) | [Remoteunterstützung](#remoteunterstützung) | [MCP + Codex](#winvela-mcp)
 
@@ -143,7 +143,9 @@ Starte den Codex-Client neu und prüfe die Server mit `/mcp`. Für andere MCP-Cl
 
 Bestätige nur eigene Anfragen. Klicke innerhalb von 55 Sekunden in Winvela auf **Erlauben**. Der Clientname ist ungeprüft. Mehrere Chats können sich einen Prozess und den Listenzugriff teilen.
 
-Jede neue Verbindung erfordert eine Bestätigung und kann die Arbeit am PC unterbrechen. Prüfe die Serveridentität in Winvela. Die Steuerung gibst du separat für eine sichtbare Sitzung frei. Danach fragt Winvela nicht bei jeder Aktion nach.
+Eine Verbindung kann die Arbeit am PC unterbrechen. Prüfe die Serveridentität in Winvela. Die Steuerung gibst du separat für eine sichtbare Sitzung frei. Danach fragt Winvela nicht bei jeder Aktion nach.
+
+**Immer erlauben** speichert die Entscheidung für den verifizierten Client auch nach einem Neustart. Die Liste gilt für die aktuelle Auswahl. Verbindung und Steuerung werden pro Profil getrennt gespeichert. Alle Chats dieses Clients können die Berechtigung nutzen. Ein manueller Stopp löscht die passende Steuerungserlaubnis. Mit **Berechtigungen zurücksetzen** in den MCP-Einstellungen löschst du alle Entscheidungen.
 
 Öffne für den zweiten Test ein leeres Dokument in einer RDP-Testsitzung und lass das Fenster sichtbar. Nenne die Sitzung im Auftrag, wenn mehrere geöffnet sind.
 

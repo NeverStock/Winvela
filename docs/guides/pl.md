@@ -1,6 +1,6 @@
 # Podręcznik użytkownika Winvela
 
-**Winvela 0.28.1** | macOS 14+ | Apple silicon
+**Winvela 0.28.3** | macOS 14+ | Apple silicon
 
 [Wszystkie języki](../../README.md#user-guides) | [RDP](#łączenie-z-komputerem) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-i-sftp) | [Pomoc zdalna](#pomoc-zdalna) | [MCP + Codex](#winvela-mcp)
 
@@ -143,7 +143,9 @@ Uruchom ponownie klienta Codex i sprawdź serwery za pomocą `/mcp`. Dla innych 
 
 Zatwierdzaj tylko własne żądania. Kliknij **Zezwól** w aplikacji Winvela w ciągu 55 sekund. Nazwa klienta nie jest weryfikowana. Kilka czatów może korzystać z jednego procesu i mieć wspólny dostęp do listy.
 
-Każde nowe połączenie wymaga potwierdzenia i może przerwać pracę przy komputerze. Sprawdź tożsamość serwera w aplikacji Winvela. Oddzielnie zezwól na sterowanie jedną widoczną sesją. W tym czasie Winvela nie pyta o zgodę przy każdej czynności.
+Połączenie może przerwać pracę przy komputerze. Sprawdź tożsamość serwera w aplikacji Winvela. Oddzielnie zezwól na sterowanie jedną widoczną sesją. W tym czasie Winvela nie pyta o zgodę przy każdej czynności.
+
+**Zawsze zezwalaj** zapamiętuje decyzję dla zweryfikowanego klienta również po ponownym uruchomieniu. Lista dotyczy bieżącego wyboru. Łączenie i sterowanie są zapisywane osobno dla każdego profilu. Zgoda obejmuje wszystkie czaty tego klienta. Ręczne zatrzymanie sterowania usuwa odpowiednie uprawnienie. W ustawieniach MCP wybierz **Resetuj uprawnienia**, aby usunąć wszystkie decyzje.
 
 Otwórz pusty dokument w testowej sesji RDP i pozostaw okno widoczne. Jeśli masz kilka otwartych sesji, podaj nazwę tej, której chcesz użyć.
 

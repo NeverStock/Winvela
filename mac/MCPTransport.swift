@@ -8,7 +8,7 @@ struct AgentRequest: Decodable, Sendable {
     let client, agent, name: String
     let pid: Int32
     let arguments: Args
-    var identity: String { client + "-" + String(pid) }
+    var identity: String { client + "-" + String(pid) + "-" + agent }
     var label: String { (agent.isEmpty ? "MCP" : agent) + " (PID " + String(pid) + ")" }
 }
 
@@ -17,9 +17,14 @@ struct AgentRequest: Decodable, Sendable {
 @MainActor
 final class AgentCall {
     let request: AgentRequest
+    let verifiedClient: AgentClient?
     private var socket: Int32
     private let deadline = ContinuousClock.now + .seconds(55)
-    init(_ request: AgentRequest, _ fd: Int32) {self.request=request;socket=fd}
+    init(_ request: AgentRequest, _ fd: Int32, client: AgentClient? = nil) {
+        self.request=request
+        socket=fd
+        verifiedClient=client
+    }
     var pending: Bool {socket >= 0 && .now < deadline && vc_mcp_pending(socket)}
     func finish(_ data: [String:Any], image: String? = nil) {
         var content = [["type":"text","text":json(data)]]
@@ -63,10 +68,11 @@ final class AgentTransport {
                     defer {vc_release(p)}
                     return try? JSONDecoder().decode(AgentRequest.self, from:Data(bytes:p,count:strlen(p)))
                 }()
+                let client=packet.flatMap { AgentClient.verified(for:$0) }
                 DispatchQueue.main.async {
                     self.reading-=1
                     guard let packet,self.epoch==stamp,vc_mcp_pending(peer) else {Darwin.close(peer);return}
-                    deliver(AgentCall(packet,peer))
+                    deliver(AgentCall(packet,peer,client:client))
                 }
             }
         }

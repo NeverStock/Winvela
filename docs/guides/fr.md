@@ -1,6 +1,6 @@
 # Guide d’utilisation de Winvela
 
-**Winvela 0.28.1** | macOS 14+ | Apple silicon
+**Winvela 0.28.3** | macOS 14+ | Apple silicon
 
 [Toutes les langues](../../README.md#user-guides) | [RDP](#se-connecter-à-un-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-et-sftp) | [Assistance à distance](#assistance-à-distance) | [MCP + Codex](#winvela-mcp)
 
@@ -143,7 +143,9 @@ Redémarrez le client Codex et vérifiez la liste avec `/mcp`. Pour les autres c
 
 Validez uniquement vos propres demandes. Cliquez sur **Autoriser** dans Winvela dans les 55 secondes. Le nom du client n’est pas vérifié. Plusieurs conversations peuvent partager un processus et l’accès à la liste.
 
-Chaque nouvelle connexion nécessite une autorisation et peut interrompre la personne qui utilise le PC. Vérifiez l’identité du serveur dans Winvela. Vous accordez séparément le contrôle d’une seule session visible. Winvela ne demande plus de confirmation pour chaque action.
+La connexion peut interrompre la personne qui utilise le PC. Vérifiez l’identité du serveur dans Winvela. Vous accordez séparément le contrôle d’une seule session visible. Winvela ne demande plus de confirmation pour chaque action.
+
+**Toujours autoriser** mémorise cette action pour le client vérifié, même après un redémarrage. La liste concerne la sélection actuelle. La connexion et le contrôle sont enregistrés séparément par profil. Toutes les conversations du client partagent cette autorisation. L’arrêt manuel du contrôle efface l’autorisation correspondante. Dans les réglages MCP, **Réinitialiser les autorisations** efface toutes les décisions.
 
 Pour le deuxième essai, ouvrez un document vierge dans une session RDP de test et gardez la fenêtre visible. Si plusieurs sessions sont ouvertes, précisez le nom de celle à utiliser.
 

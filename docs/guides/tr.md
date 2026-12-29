@@ -1,6 +1,6 @@
 # Winvela Kullanım Kılavuzu
 
-**Winvela 0.28.1** | macOS 14+ | Apple silicon
+**Winvela 0.28.3** | macOS 14+ | Apple silicon
 
 [Tüm diller](../../README.md#user-guides) | [RDP](#bir-bilgisayara-bağlanma) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-ve-sftp) | [Uzaktan Yardım](#uzaktan-yardım) | [MCP + Codex](#winvela-mcp)
 
@@ -143,7 +143,9 @@ Codex istemcisini yeniden başlatın ve sunucuları `/mcp` ile kontrol edin. Di�
 
 Yalnızca sizin başlattığınız istekleri onaylayın. Winvela’da 55 saniye içinde **İzin ver** düğmesine tıklayın. İstemci adı doğrulanmaz. Birden çok sohbet aynı işlemi ve liste erişimini paylaşabilir.
 
-Her yeni bağlantı onay gerektirir ve bilgisayardaki çalışmayı kesintiye uğratabilir. Sunucunun kimliğini Winvela’da doğrulayın. Görünür tek bir oturum için ayrıca denetim izni verin. İzin geçerliyken Winvela her eylemde tekrar sormaz.
+Bağlantı, bilgisayardaki çalışmayı kesintiye uğratabilir. Sunucunun kimliğini Winvela’da doğrulayın. Görünür tek bir oturum için ayrıca denetim izni verin. İzin geçerliyken Winvela her eylemde tekrar sormaz.
+
+**Her zaman izin ver** doğrulanan istemci için kararı yeniden başlatma sonrasında da saklar. Liste izni geçerli seçimle sınırlıdır. Bağlantı ve denetim her profil için ayrı kaydedilir. İzin istemcinin tüm sohbetlerinde geçerlidir. Denetimi elle durdurmak ilgili denetim iznini siler. Tüm kararları silmek için MCP ayarlarında **İzinleri sıfırla** seçeneğini kullanın.
 
 Sonraki deneme için bir RDP test oturumunda boş bir belge açın ve pencereyi görünür tutun. Birden fazla oturum açıksa istediğiniz oturumun adını belirtin.
 

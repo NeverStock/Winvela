@@ -1,6 +1,6 @@
 # Guida all’uso di Winvela
 
-**Winvela 0.28.1** | macOS 14+ | Apple silicon
+**Winvela 0.28.3** | macOS 14+ | Apple silicon
 
 [Tutte le lingue](../../README.md#user-guides) | [RDP](#connettersi-a-un-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-e-sftp) | [Assistenza remota](#assistenza-remota) | [MCP + Codex](#winvela-mcp)
 
@@ -143,7 +143,9 @@ Riavvia il client Codex e controlla i server con `/mcp`. Per altri client MCP, c
 
 Conferma solo le richieste che hai avviato. Fai clic su **Consenti** in Winvela entro 55 secondi. Il nome del client non viene verificato. Più chat possono condividere lo stesso processo e l’accesso all’elenco.
 
-Ogni nuova connessione richiede conferma e può interrompere il lavoro al PC. Verifica l’identità del server in Winvela. Il controllo richiede un’autorizzazione separata per una sola sessione visibile. Dopo l’approvazione Winvela non chiede conferma per ogni azione.
+La connessione può interrompere il lavoro al PC. Verifica l’identità del server in Winvela. Il controllo richiede un’autorizzazione separata per una sola sessione visibile. Dopo l’approvazione Winvela non chiede conferma per ogni azione.
+
+**Consenti sempre** ricorda questa azione per il client verificato anche dopo il riavvio. L’elenco riguarda la selezione attuale. Connessione e controllo si salvano separatamente per ogni profilo. Il permesso vale per tutte le chat del client. Interrompendo manualmente il controllo si cancella il relativo permesso. Usa **Reimposta autorizzazioni** nelle impostazioni MCP per cancellare tutte le decisioni.
 
 Per la seconda prova apri un documento vuoto in una sessione RDP di test e lascia la finestra visibile. Se hai più sessioni aperte, specifica il nome di quella da usare.
 

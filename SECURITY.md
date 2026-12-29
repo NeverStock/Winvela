@@ -24,7 +24,9 @@ Include the affected Winvela version or commit, macOS version, expected behavior
 
 ## MCP access
 
-The [optional connector](docs/mcp.md) starts disabled. A per-user Unix socket connects the GUI to a matching local executable. Both ends check the peer identity. Permission is tied to the stdio process, which may serve multiple conversations. The name supplied by the client is unverified. Profile selection, metadata access, starting a connection and temporary control are separate decisions.
+The [optional connector](docs/mcp.md) starts disabled. A per-user Unix socket connects the GUI to a matching local executable. Both ends check the peer identity. Each active grant is tied to one stdio process. Several conversations may use the same client. The name supplied by the client is unverified. Profile selection, metadata access, starting a connection and temporary control are separate decisions.
+
+**Always Allow** is optional. Winvela checks the signature of the connector’s parent process and scopes the decision to its signing team, identifier, executable path and reported client label. The label alone cannot establish trust. Confirm only clients you trust across all their conversations. A saved control permission allows a new grant after timeout. Click **MCP** to stop control and clear that permission. Use **Reset permissions** in MCP settings to revoke all saved decisions. Windows Remote Assistance approvals never carry over to another invitation.
 
 Control gives the client the remote account's ability to change files, run commands and transmit data. Review the client's data handling and share only authorized sessions. Click MCP in the macOS menu bar or choose Winvela → Stop MCP control to revoke control. Disabling MCP also revokes listing permission. Neither action can recall data or undo remote operations. When reporting an issue, reproduce it with a disposable profile and synthetic content.
 

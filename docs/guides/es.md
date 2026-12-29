@@ -1,6 +1,6 @@
 # Guía de usuario de Winvela
 
-**Winvela 0.28.1** | macOS 14+ | Apple silicon
+**Winvela 0.28.3** | macOS 14+ | Apple silicon
 
 [Todos los idiomas](../../README.md#user-guides) | [RDP](#conectarte-a-un-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-y-sftp) | [Asistencia remota](#asistencia-remota) | [MCP + Codex](#winvela-mcp)
 
@@ -143,7 +143,9 @@ Reinicia el cliente de Codex y consulta los servidores con `/mcp`. Para otros cl
 
 Confirma solo las solicitudes que hayas iniciado. Pulsa **Permitir** en Winvela en un plazo de 55 segundos. El nombre del cliente no se verifica. Varios chats pueden compartir un proceso y el acceso a la lista.
 
-Cada conexión nueva requiere autorización y puede interrumpir a quien esté usando el PC. Verifica la identidad del servidor en Winvela. El control se concede por separado para una sola sesión visible. Winvela deja de pedir confirmación para cada acción durante ese permiso.
+Conectarte puede interrumpir a quien esté usando el PC. Verifica la identidad del servidor en Winvela. El control se concede por separado para una sola sesión visible. Winvela deja de pedir confirmación para cada acción durante ese permiso.
+
+**Permitir siempre** guarda la decisión para el cliente verificado incluso después de reiniciar. La lista se limita a la selección actual. Conexión y control se guardan por separado para cada perfil. El permiso cubre todos los chats del cliente. Detener el control manualmente borra el permiso de control correspondiente. Usa **Restablecer permisos** en los ajustes de MCP para borrar todas las decisiones.
 
 Para la siguiente prueba, abre un documento en blanco en una sesión RDP de prueba y deja la ventana visible. Si hay varias sesiones, indica el nombre de la que quieres usar.
 

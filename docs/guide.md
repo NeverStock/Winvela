@@ -1,6 +1,6 @@
 # Using Winvela
 
-**Winvela 0.28.1** | macOS 14+ | Apple silicon
+**Winvela 0.28.3** | macOS 14+ | Apple silicon
 
 [All languages](https://github.com/NeverStock/Winvela#user-guides) | [RDP](#connect-to-a-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-and-sftp) | [Remote Assistance](#remote-assistance) | [MCP + Codex](#winvela-mcp)
 
@@ -147,7 +147,9 @@ Restart your Codex client and check `/mcp`. For other MCP clients, copy the **JS
 
 Approve only requests you started. Choose **Allow** in Winvela within 55 seconds. The client name is unverified. Several chats may share the same process and list access.
 
-A new connection needs separate approval and may interrupt the PC user. Verify the host in Winvela. Control requires another decision for one visible session. Once approved, actions need no further prompts in Winvela.
+Connecting can interrupt someone working on the PC. Verify the host in Winvela. Control requires another decision for one visible session. Once approved, actions need no further prompts in Winvela.
+
+**Always Allow** remembers the current action for the verified client across restarts. Listing applies to the current selection. Connecting and control are separate permissions for each profile. All chats using that client can use them. **Stop MCP control** also forgets the matching control permission. Use **Reset permissions** in MCP settings to clear all saved decisions.
 
 For the next test, open a blank document in a test RDP session and keep that window visible. Name the session in your request if several are open.
 

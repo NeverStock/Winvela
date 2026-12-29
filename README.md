@@ -32,7 +32,7 @@
 - **RDP clipboard.** Copy text, images, files and folders in both directions. Track file transfer speed and time remaining.
 - **RDP audio.** Sound and microphone input start off. Opt into live controls if you want to switch them during a session.
 - **Windows Remote Assistance (experimental).** Inspect encrypted `.msrcIncident` invitations locally. Request a screen view, then ask separately for keyboard and mouse control. Press Esc to return to viewing. Winvela 0.25.2 was tested with the built-in Remote Assistance wizard on one Windows 11 PC. See [compatibility and testing](docs/remote-assistance.md).
-- **Optional MCP connector (0.26.0).** Share selected profiles with an [MCP client](docs/mcp.md). Approve connections and temporary control of one remote desktop, terminal or file browser at a time. Click **MCP** in the macOS menu bar to end agent control and stay connected.
+- **Optional MCP connector (0.26.0).** Share selected profiles with an [MCP client](docs/mcp.md). Choose **Allow** or **Always Allow** separately for listing, connecting and control. A verified client can control one shared session at a time. Click **MCP** in the macOS menu bar to end agent control and stay connected.
 - **Saved connections.** Group PCs in folders, import direct connections from Windows App or `.rdp` files, and optionally save passwords in macOS Keychain.
 - **Updates.** Winvela checks for stable releases on GitHub daily. Read the changes in the update window and approve a download to install it when you quit. You can disable automatic checks in Settings.
 
@@ -48,7 +48,7 @@ Winvela requires an **Apple silicon Mac running macOS 14 or later**. Winvela run
 
 ## User guides
 
-Each Winvela 0.28.1 guide covers VPN profiles, RDP, VNC, SSH, SFTP, Windows Remote Assistance, keyboard shortcuts and session settings. Follow **MCP + Codex** at the top of any guide for setup, permission prompts, two test requests and all 14 tools.
+Each Winvela 0.28.3 guide covers VPN profiles, RDP, VNC, SSH, SFTP, Windows Remote Assistance, keyboard shortcuts and session settings. Follow **MCP + Codex** at the top of any guide for setup, permission prompts, two test requests and all 14 tools.
 
 [Deutsch](docs/guides/de.md) | [English](docs/guide.md) | [Español](docs/guides/es.md) | [Français](docs/guides/fr.md) | [Italiano](docs/guides/it.md) | [Polski](docs/guides/pl.md) | [Português](docs/guides/pt.md) | [Türkçe](docs/guides/tr.md)
 

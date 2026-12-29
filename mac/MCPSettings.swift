@@ -87,6 +87,8 @@ private struct AgentSettings:View {
                 .frame(maxWidth:.infinity,alignment:.leading).padding(10)
                 .background(.quaternary,in:RoundedRectangle(cornerRadius:8))
             HStack {
+                Button(L("mcpReset"),role:.destructive){bridge.resetPermissions()}
+                    .disabled(bridge.remembered.isEmpty)
                 Spacer()
                 Button(L("close"),action:close).keyboardShortcut(.defaultAction)
             }
