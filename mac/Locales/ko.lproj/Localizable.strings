@@ -276,6 +276,7 @@
 "mcpControl" = "에이전트가 원격 화면, 터미널 또는 파일 이름을 보고 명령을 입력하도록 허용할까요? 데이터가 AI 제공업체에 전달될 수 있습니다. 5분 동안 활동이 없거나 총 15분이 지나면 종료됩니다.";
 "mcpAllow" = "허용";
 "mcpStop" = "중지";
+"mcpStopControl" = "MCP 제어 중지";
 "mcpFailed" = "MCP를 시작할 수 없습니다. 다른 Winvela가 실행 중인지 확인하세요.";
 "vpnProfiles" = "VPN 프로필";
 "vpnNone" = "VPN 사용 안 함";

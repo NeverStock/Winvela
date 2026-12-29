@@ -276,6 +276,7 @@
 "mcpControl" = "リモート画面、ターミナル、ファイル名の参照とコマンド入力を許可しますか？データが AI 提供元に送信される場合があります。操作がない場合は 5 分後、最長でも 15 分後に終了します。";
 "mcpAllow" = "許可";
 "mcpStop" = "停止";
+"mcpStopControl" = "MCP の操作を停止";
 "mcpFailed" = "MCP を起動できません。別の Winvela が起動中か確認してください。";
 "vpnProfiles" = "VPN プロファイル";
 "vpnNone" = "VPN なし";

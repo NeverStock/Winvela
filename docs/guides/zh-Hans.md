@@ -1,6 +1,6 @@
 # Winvela 使用指南
 
-**Winvela 0.28.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.1** | macOS 14+ | Apple silicon
 
 [所有语言](../../README.md#user-guides) | [RDP](#连接到电脑) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-和-sftp) | [远程协助](#远程协助) | [MCP + Codex](#winvela-mcp)
 
@@ -151,7 +151,7 @@ codex mcp get winvela
 
 请先等待 RDP 剪贴板文件传输完成。控制期间将暂停同步。使用远程协助时，请选中已打开的会话，并另行取得 Windows 用户的控制授权。
 
-点按 **停止** 可收回控制权并保持连接。已发出的命令不会被撤销。连续 5 分钟无操作或授权满 15 分钟后，权限自动失效。如需同时撤销列表访问权限，请关闭 MCP。
+在 macOS 菜单栏中点按 **MCP**，或选择 **Winvela → 停止 MCP 控制**。会话将保持连接。已发出的命令不会被撤销。连续 5 分钟无操作或授权满 15 分钟后，权限自动失效。如需同时撤销列表访问权限，请关闭 MCP。
 
 ### 14 个 MCP 工具
 

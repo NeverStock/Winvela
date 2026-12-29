@@ -276,6 +276,7 @@
 "mcpControl" = "Zezwolić agentowi na oglądanie zdalnego ekranu, terminala lub nazw plików i wpisywanie poleceń? Dane mogą trafić do dostawcy AI. Dostęp wygasa po 5 minutach bezczynności lub łącznie po 15 minutach.";
 "mcpAllow" = "Zezwól";
 "mcpStop" = "Zatrzymaj";
+"mcpStopControl" = "Zatrzymaj sterowanie przez MCP";
 "mcpFailed" = "Nie można uruchomić MCP. Sprawdź, czy działa inna kopia Winvela.";
 "vpnProfiles" = "Profile VPN";
 "vpnNone" = "Bez VPN";

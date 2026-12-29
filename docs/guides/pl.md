@@ -1,6 +1,6 @@
 # Podręcznik użytkownika Winvela
 
-**Winvela 0.28.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.1** | macOS 14+ | Apple silicon
 
 [Wszystkie języki](../../README.md#user-guides) | [RDP](#łączenie-z-komputerem) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-i-sftp) | [Pomoc zdalna](#pomoc-zdalna) | [MCP + Codex](#winvela-mcp)
 
@@ -151,7 +151,7 @@ Otwórz pusty dokument w testowej sesji RDP i pozostaw okno widoczne. Jeśli mas
 
 Poczekaj na zakończenie przesyłania plików przez schowek RDP. Synchronizacja jest wstrzymana podczas sterowania. W pomocy zdalnej wybierz otwartą sesję i uzyskaj osobną zgodę użytkownika Windows na sterowanie.
 
-**Zatrzymaj** odbiera sterowanie bez zamykania sesji. Nie cofa już wysłanych poleceń. Zgoda wygasa po 5 minutach bezczynności lub najpóźniej po 15 minutach. Wyłącz MCP, aby odebrać również dostęp do listy.
+Kliknij **MCP** na pasku menu macOS lub wybierz **Winvela → Zatrzymaj sterowanie przez MCP**. Sesja pozostanie otwarta. Nie cofa już wysłanych poleceń. Zgoda wygasa po 5 minutach bezczynności lub najpóźniej po 15 minutach. Wyłącz MCP, aby odebrać również dostęp do listy.
 
 ### 14 narzędzi MCP
 

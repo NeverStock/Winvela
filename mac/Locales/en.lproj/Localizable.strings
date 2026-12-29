@@ -276,6 +276,7 @@
 "mcpControl" = "Allow the agent to see the remote screen, terminal or file names and send input, including commands? Data may reach the AI provider. Access ends after 5 minutes idle or 15 minutes total.";
 "mcpAllow" = "Allow";
 "mcpStop" = "Stop";
+"mcpStopControl" = "Stop MCP control";
 "mcpFailed" = "Could not start MCP. Check for another running copy of Winvela.";
 "vpnProfiles" = "VPN profiles";
 "vpnNone" = "No VPN";

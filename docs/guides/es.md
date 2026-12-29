@@ -1,6 +1,6 @@
 # Guía de usuario de Winvela
 
-**Winvela 0.28.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.1** | macOS 14+ | Apple silicon
 
 [Todos los idiomas](../../README.md#user-guides) | [RDP](#conectarte-a-un-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-y-sftp) | [Asistencia remota](#asistencia-remota) | [MCP + Codex](#winvela-mcp)
 
@@ -151,7 +151,7 @@ Para la siguiente prueba, abre un documento en blanco en una sesión RDP de prue
 
 Espera a que terminen las transferencias por el portapapeles RDP. La sincronización se pausa durante el control. Para la asistencia remota, selecciona la sesión abierta y solicita también permiso de control al usuario de Windows.
 
-**Detener** retira el control y mantiene la sesión abierta. No deshace los comandos enviados. El permiso caduca tras 5 minutos de inactividad o 15 minutos en total. Para revocar también el acceso a la lista, desactiva MCP.
+Haz clic en **MCP** en la barra de menús de macOS o elige **Winvela → Detener el control por MCP**. La sesión seguirá abierta. No deshace los comandos enviados. El permiso caduca tras 5 minutos de inactividad o 15 minutos en total. Para revocar también el acceso a la lista, desactiva MCP.
 
 ### 14 herramientas MCP
 

@@ -276,6 +276,7 @@
 "mcpControl" = "Darf der Agent den entfernten Bildschirm, das Terminal oder Dateinamen sehen und Befehle eingeben? Daten können an den KI-Anbieter gelangen. Zugriff für höchstens 15 Minuten, bei Inaktivität nur 5 Minuten.";
 "mcpAllow" = "Erlauben";
 "mcpStop" = "Stoppen";
+"mcpStopControl" = "MCP-Steuerung beenden";
 "mcpFailed" = "MCP konnte nicht gestartet werden. Prüfe, ob Winvela bereits läuft.";
 "vpnProfiles" = "VPN-Profile";
 "vpnNone" = "Ohne VPN";

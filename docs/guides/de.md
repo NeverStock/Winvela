@@ -1,6 +1,6 @@
 # Winvela verwenden
 
-**Winvela 0.28.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.1** | macOS 14+ | Apple silicon
 
 [Alle Sprachen](../../README.md#user-guides) | [RDP](#mit-einem-pc-verbinden) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-und-sftp) | [Remoteunterstützung](#remoteunterstützung) | [MCP + Codex](#winvela-mcp)
 
@@ -151,7 +151,7 @@ Jede neue Verbindung erfordert eine Bestätigung und kann die Arbeit am PC unter
 
 Warte, bis Dateiübertragungen über die RDP-Zwischenablage abgeschlossen sind. Während der Steuerung pausiert die Synchronisierung. Wähle für die Remoteunterstützung die geöffnete Sitzung aus und hole die separate Zustimmung der Person am Windows-PC ein.
 
-**Stoppen** beendet die Steuerung und lässt die Verbindung offen. Bereits gesendete Befehle bleiben wirksam. Die Freigabe endet nach 5 Minuten Inaktivität oder spätestens nach 15 Minuten. Schalte MCP aus, um auch den Listenzugriff zu widerrufen.
+Klicke in der macOS-Menüleiste auf **MCP** oder wähle **Winvela → MCP-Steuerung beenden**. Die Sitzung bleibt geöffnet. Bereits gesendete Befehle bleiben wirksam. Die Freigabe endet nach 5 Minuten Inaktivität oder spätestens nach 15 Minuten. Schalte MCP aus, um auch den Listenzugriff zu widerrufen.
 
 ### 14 MCP-Werkzeuge
 

@@ -276,6 +276,7 @@
 "mcpControl" = "Autoriser l’agent à voir l’écran distant, le terminal ou les noms de fichiers et à saisir des commandes ? Des données peuvent être envoyées au fournisseur d’IA. Fin après 5 minutes sans activité ou 15 minutes au total.";
 "mcpAllow" = "Autoriser";
 "mcpStop" = "Arrêter";
+"mcpStopControl" = "Arrêter le contrôle MCP";
 "mcpFailed" = "Impossible de lancer MCP. Vérifiez si une autre copie de Winvela est ouverte.";
 "vpnProfiles" = "Profils VPN";
 "vpnNone" = "Sans VPN";

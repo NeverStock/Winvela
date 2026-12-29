@@ -18,15 +18,19 @@ final class AgentBridge: NSObject, ObservableObject {
     @Published private(set) var shared=Set<String>()
     @Published private(set) var temporary=Set<UUID>()
     @Published private(set) var failed=false
-    @Published private(set) var grant:Grant?
-    private var panel:NSPanel?
+    @Published private(set) var grant:Grant? {
+        didSet {refreshIndicator()}
+    }
+    private var indicator:NSStatusItem?
+    private weak var stopCommand:NSMenuItem?
     private var alert:NSAlert?
     private var waiting:AgentCall?
     private var busy=false
     private var locked=false
     #if PREVIEW
     var simulateDecision:Bool?
-    private(set) weak var previewStopButton:NSButton?
+    var previewStopButton:NSStatusBarButton? { indicator?.button }
+    var previewStopCommand:NSMenuItem? { stopCommand }
     #endif
 
     struct Target {
@@ -37,12 +41,16 @@ final class AgentBridge: NSObject, ObservableObject {
         var active:Bool { state=="active" }
     }
     @MainActor final class Grant {
-        let owner:String
+        let owner, clientLabel:String
         let target:Target
         let deadline=ContinuousClock.now + .seconds(900)
         var idle=ContinuousClock.now + .seconds(300)
         var lastFrame:AgentFrame?
-        init(_ owner:String,_ target:Target){self.owner=owner; self.target=target}
+        init(_ request:AgentRequest,_ target:Target){
+            owner=request.identity
+            clientLabel=request.label
+            self.target=target
+        }
         func expired(at now:ContinuousClock.Instant)->Bool {now>=idle || now>=deadline}
     }
 
@@ -195,8 +203,6 @@ final class AgentBridge: NSObject, ObservableObject {
         }
         app.m.clipboard.agentSession=nil
         grant=nil
-        panel?.orderOut(nil)
-        panel=nil
     }
     private func cancel(_ call:AgentCall) {
         guard waiting===call else {return}
@@ -239,50 +245,43 @@ final class AgentBridge: NSObject, ObservableObject {
         }
         #endif
     }
-    private func indicate(_ request:AgentRequest,_ target:Target) {
-        let bar=NSPanel(contentRect:NSRect(x:0,y:0,width:396,height:70),
-                        styleMask:[.nonactivatingPanel,.titled,.fullSizeContentView],backing:.buffered,defer:false)
-        bar.titleVisibility = .hidden
-        bar.titlebarAppearsTransparent=true
-        bar.isMovableByWindowBackground=true
-        bar.hidesOnDeactivate=false
-        bar.isReleasedWhenClosed=false
-        bar.level = .floating
-        bar.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary]
-        let description=NSTextField(labelWithString:"MCP   "+target.kind+"   "+target.label)
-        description.font = .boldSystemFont(ofSize:13)
-        description.lineBreakMode = .byTruncatingTail
-        description.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
-        let name=NSTextField(labelWithString:request.label)
-        name.textColor = .secondaryLabelColor
-        name.lineBreakMode = .byTruncatingTail
-        name.setContentCompressionResistancePriority(.defaultLow,for:.horizontal)
-        let text=NSStackView(views:[description,name])
-        text.orientation = .vertical
-        text.alignment = .leading
-        text.spacing=4
-        let button=NSButton(title:L("mcpStop"),target:self,action:#selector(stop))
-        button.bezelStyle = .rounded
-        button.hasDestructiveAction=true
-        #if PREVIEW
-        previewStopButton=button
-        #endif
-        button.setContentCompressionResistancePriority(.required,for:.horizontal)
-        let icon=NSImageView(image:NSImage(systemSymbolName:"record.circle.fill",accessibilityDescription:nil)!)
-        icon.contentTintColor = .systemRed
-        let stack=NSStackView(views:[icon,text,button])
-        stack.spacing=12
-        stack.translatesAutoresizingMaskIntoConstraints=false
-        let view=bar.contentView!
-        view.addSubview(stack)
-        NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo:view.leadingAnchor,constant:16),
-            stack.trailingAnchor.constraint(equalTo:view.trailingAnchor,constant:-16),
-            stack.centerYAnchor.constraint(equalTo:view.centerYAnchor)])
-        if let visible=NSApp.keyWindow?.screen?.visibleFrame ?? NSScreen.main?.visibleFrame {
-            bar.setFrameTopLeftPoint(NSPoint(x:visible.midX-198,y:visible.maxY-8))
+    // A menu-bar control follows the grant across windows and Spaces without
+    // obscuring the desktop. Keep a second way to stop if macOS hides the item.
+    func addStopCommand(to menu:NSMenu) {
+        let item=menu.addItem(withTitle:L("mcpStopControl"),action:#selector(stop),keyEquivalent:"")
+        item.target=self
+        stopCommand=item
+        refreshIndicator()
+    }
+
+    private func refreshIndicator() {
+        stopCommand?.isHidden = grant == nil
+        guard let grant else {
+            stopCommand?.toolTip=nil
+            if let indicator {NSStatusBar.system.removeStatusItem(indicator)}
+            indicator=nil
+            return
         }
-        panel=bar
-        bar.orderFrontRegardless()
+        if indicator == nil {
+            let item=NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
+            indicator=item
+            if let button=item.button {
+                let icon=NSImage(systemSymbolName:"stop.circle.fill",accessibilityDescription:nil)?
+                    .withSymbolConfiguration(.init(paletteColors:[.systemRed]))
+                icon?.isTemplate=false
+                button.image=icon
+                button.imagePosition = .imageLeading
+                button.title="MCP"
+                button.target=self
+                button.action=#selector(stop)
+            }
+        }
+        let action=L("mcpStopControl")
+        let detail=grant.target.kind+"   "+grant.target.label+"\n"+grant.clientLabel
+        stopCommand?.toolTip=detail
+        indicator?.button?.toolTip=action+"\n"+detail
+        indicator?.button?.setAccessibilityLabel(action)
+        indicator?.button?.setAccessibilityHelp(detail)
     }
 
     private func handle(_ call:AgentCall) {
@@ -368,8 +367,7 @@ final class AgentBridge: NSObject, ObservableObject {
                     }
                     self.app.m.clipboard.suspendForAgent(canvas)
                 }
-                self.grant=Grant(r.identity,target)
-                self.indicate(r,target)
+                self.grant=Grant(r,target)
                 call.finish(self.summary(target,r.identity))
             }
         default:

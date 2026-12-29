@@ -276,6 +276,7 @@
 "mcpControl" = "允许智能体查看远程屏幕、终端或文件名并输入命令吗？数据可能会发送给 AI 提供商。闲置 5 分钟或总计 15 分钟后，访问权限将失效。";
 "mcpAllow" = "允许";
 "mcpStop" = "停止";
+"mcpStopControl" = "停止 MCP 控制";
 "mcpFailed" = "无法启动 MCP。请检查是否已打开另一个 Winvela 实例。";
 "vpnProfiles" = "VPN 配置";
 "vpnNone" = "不使用 VPN";

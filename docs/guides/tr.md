@@ -1,6 +1,6 @@
 # Winvela Kullanım Kılavuzu
 
-**Winvela 0.28.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.1** | macOS 14+ | Apple silicon
 
 [Tüm diller](../../README.md#user-guides) | [RDP](#bir-bilgisayara-bağlanma) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-ve-sftp) | [Uzaktan Yardım](#uzaktan-yardım) | [MCP + Codex](#winvela-mcp)
 
@@ -151,7 +151,7 @@ Sonraki deneme için bir RDP test oturumunda boş bir belge açın ve pencereyi 
 
 RDP panosu üzerinden dosya aktarımının bitmesini bekleyin. Denetim sırasında eşzamanlama duraklar. Uzaktan Yardım için açık oturumu seçin ve Windows kullanıcısından ayrıca denetim izni alın.
 
-**Durdur** düğmesi oturumu kapatmadan denetimi sonlandırır. Gönderilmiş komutları geri almaz. İzin 5 dakika işlem yapılmadığında veya toplam 15 dakika sonra sona erer. Liste erişimini de kaldırmak için MCP’yi kapatın.
+macOS menü çubuğunda **MCP** düğmesine tıklayın veya **Winvela → MCP denetimini durdur** seçeneğini kullanın. Oturum açık kalır. Gönderilmiş komutları geri almaz. İzin 5 dakika işlem yapılmadığında veya toplam 15 dakika sonra sona erer. Liste erişimini de kaldırmak için MCP’yi kapatın.
 
 ### 14 MCP aracı
 

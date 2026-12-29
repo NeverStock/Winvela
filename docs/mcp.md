@@ -1,6 +1,6 @@
 # Using Winvela with an MCP client
 
-Winvela 0.28.0 includes an optional local Model Context Protocol (MCP) server. It runs inside the Mac app bundle. An agent can inspect selected connections and ask to operate one remote session at a time. Keep the Winvela app open. There is no additional software to install on the remote computer.
+Winvela 0.28.1 includes an optional local Model Context Protocol (MCP) server. It runs inside the Mac app bundle. An agent can inspect selected connections and ask to operate one remote session at a time. Keep the Winvela app open. There is no additional software to install on the remote computer.
 
 ## MCP and Codex in your language
 
@@ -18,7 +18,7 @@ Winvela 0.28.0 includes an optional local Model Context Protocol (MCP) server. I
 2. Choose **Codex** or **JSON** and click **Copy**. The app uses its current executable path. Merge the snippet into the client's existing configuration and restart its MCP process. For Codex, see [MCP configuration](https://developers.openai.com/codex/mcp/).
 3. Ask the client to list shared Winvela sessions. Confirm the request in Winvela only if you initiated it. The label comes from the client and is unverified.
 4. Pick a session. For a disconnected PC, approve a new connection first. Enter any missing credentials and check server identity in Winvela. Connecting may interrupt someone working on that PC.
-5. Review the session named in the control prompt. Once approved, the agent can operate it without a prompt for each action. Keep the session visible. Use the floating **Stop** button to take back control.
+5. Review the session named in the control prompt. Once approved, the agent can operate it without a prompt for each action. Keep the session visible. When control is active, the macOS menu bar shows a stop icon and **MCP**. Hover over it to see the session and client. Click it once to take back control, or choose **Winvela → Stop MCP control**.
 
 ### Codex
 
@@ -65,7 +65,7 @@ When a saved connection uses a [VPN profile](vpn.md), the confirmation shows its
 - **Listing** grants one local MCP process access to the selected labels, protocols, session state and available statistics. Use neutral labels. Several chats or models can share one client process. Approve only clients you trust.
 - **Connecting** always requires a separate decision for a saved profile. MCP cannot supply an address, choose a private key, retrieve a password, approve a certificate or turn on your microphone. You can also connect manually.
 - **Control** covers a single active session for that process. It expires after **5 minutes of inactivity** or **15 minutes total**. Listing and checking status do not extend it. A new grant requires a fresh decision. Switching to a different session in the same window or minimizing the controlled window blocks interaction until the session is visible again.
-- **Stop** ends agent control and dismisses its pending file picker. Your session stays connected. Completed actions, running commands, already approved transfers and information sent to the client can persist. To revoke listing access too, turn off MCP. Changing the selection also resets current approvals.
+- **Stop MCP control** ends agent control and dismisses its pending file picker. Your session stays connected. Completed actions, running commands, already approved transfers and information sent to the client can persist. To revoke listing access too, turn off MCP. Changing the selection also resets current approvals.
 - Control ends on client exit, disconnect, hiding Winvela, Mac lock or sleep. A Windows Remote Assistance viewer can be shared only for its current lifetime. First request control in Winvela and obtain the Windows participant's approval. Returning to view-only ends agent access to the image and input.
 - RDP clipboard synchronization pauses for the controlled desktop. Finish clipboard transfers before approving control. Data already available on the remote computer can still be visible to the agent.
 

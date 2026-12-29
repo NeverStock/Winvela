@@ -276,6 +276,7 @@
 "mcpControl" = "Aracı uzak ekranı, terminali veya dosya adlarını görüp komut yazabilsin mi? Veriler yapay zekâ sağlayıcısına ulaşabilir. Erişim 5 dakika işlem yapılmadığında veya toplam 15 dakika sonra sona erer.";
 "mcpAllow" = "İzin ver";
 "mcpStop" = "Durdur";
+"mcpStopControl" = "MCP denetimini durdur";
 "mcpFailed" = "MCP başlatılamadı. Winvela uygulamasının başka bir kopyasının açık olup olmadığını kontrol edin.";
 "vpnProfiles" = "VPN profilleri";
 "vpnNone" = "VPN yok";

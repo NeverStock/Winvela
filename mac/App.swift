@@ -386,6 +386,7 @@ extension Application:NSMenuItemValidation{
         let app=top("Winvela")
         add(app,L("about"),#selector(NSApplication.orderFrontStandardAboutPanel(_:)),target:NSApp)
         add(app,updates.menuTitle,#selector(checkUpdates))
+        agents.addStopCommand(to:app)
         app.addItem(.separator())
         add(app,L("settings")+"…",#selector(showSettings),",").keyEquivalentModifierMask = .command
         app.addItem(.separator())

@@ -276,6 +276,7 @@
 "mcpControl" = "允許代理程式檢視遠端畫面、終端機或檔名並輸入指令嗎？資料可能會傳送給 AI 供應商。閒置 5 分鐘或總計 15 分鐘後，存取權將失效。";
 "mcpAllow" = "允許";
 "mcpStop" = "停止";
+"mcpStopControl" = "停止 MCP 控制";
 "mcpFailed" = "無法啟動 MCP。請檢查是否已開啟另一個 Winvela 執行個體。";
 "vpnProfiles" = "VPN 設定檔";
 "vpnNone" = "不使用 VPN";

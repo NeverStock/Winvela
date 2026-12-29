@@ -35,6 +35,7 @@ extension Application {
         await delay(0.25)
         prefs.performClose(nil)
         front(win)
+        check(agents.previewStopButton==nil && agents.previewStopCommand?.isHidden==true,"no MCP indicator before approval")
         agents.simulateDecision=false
         signal("ready")
         await waitFor("accept")
@@ -47,14 +48,22 @@ extension Application {
             grant.idle = .now + .seconds(1200)
             check(grant.expired(at:.now + .seconds(901)),"absolute expiry")
         } else {check(false,"MCP grant")}
-        check(agents.previewStopButton?.window?.isVisible==true,"floating Stop button visible")
-        agents.previewStopButton?.performClick(nil)
-        check(agents.grant==nil,"Stop button revokes control")
+        let button=agents.previewStopButton
+        check(button?.title=="MCP" && button?.image != nil && button?.action == #selector(AgentBridge.stop),
+              "menu bar Stop button")
+        check(button?.toolTip?.contains("Studio")==true && button?.toolTip?.contains("Test Agent")==true,
+              "menu bar tooltip identifies the session and client")
+        menu()
+        check(agents.previewStopButton===button && agents.previewStopCommand?.isHidden==false,
+              "menu rebuild keeps one active indicator and a fallback command")
+        button?.performClick(nil)
+        check(agents.grant==nil && agents.previewStopButton==nil && agents.previewStopCommand?.isHidden==true,
+              "Stop revokes control and removes both actions")
         check(m.clipboard.agentSession==nil && m.clipboard.enabled,"clipboard preference preserved")
         signal("stopped")
         await waitFor("disconnected")
         for _ in 0..<40 where agents.grant != nil {await delay(0.05)}
-        check(agents.grant==nil,"agent exit revokes control")
+        check(agents.grant==nil && agents.previewStopButton==nil,"agent exit revokes control and removes indicator")
         if let port=ProcessInfo.processInfo.environment["WINVELA_TEST_VNC_PORT"] {
             library()
             m.pc=PC(kind:.vnc,name:"Desktop",host:"127.0.0.1",port:port,fit:false,separate:true,udp:false)

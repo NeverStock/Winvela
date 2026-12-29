@@ -1,6 +1,6 @@
 # Using Winvela
 
-**Winvela 0.28.0** | macOS 14+ | Apple silicon
+**Winvela 0.28.1** | macOS 14+ | Apple silicon
 
 [All languages](https://github.com/NeverStock/Winvela#user-guides) | [RDP](#connect-to-a-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-and-sftp) | [Remote Assistance](#remote-assistance) | [MCP + Codex](#winvela-mcp)
 
@@ -155,7 +155,7 @@ For the next test, open a blank document in a test RDP session and keep that win
 
 Finish RDP clipboard transfers first. Sharing pauses during control. For Remote Assistance, select the open viewer and obtain separate control approval from the Windows user.
 
-**Stop** ends control and keeps the session open. It cannot undo commands already sent. Control expires after 5 minutes idle or 15 minutes total. Disable MCP to revoke list access too.
+Click **MCP** in the macOS menu bar or choose **Winvela → Stop MCP control**. The session stays connected. It cannot undo commands already sent. Control expires after 5 minutes idle or 15 minutes total. Disable MCP to revoke list access too.
 
 ### 14 MCP tools
 

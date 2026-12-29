@@ -276,6 +276,7 @@
 "mcpControl" = "Consentire all’agente di vedere schermo remoto, terminale o nomi dei file e immettere comandi? I dati potrebbero raggiungere il fornitore di IA. L’accesso termina dopo 5 minuti di inattività o 15 totali.";
 "mcpAllow" = "Consenti";
 "mcpStop" = "Interrompi";
+"mcpStopControl" = "Interrompi controllo MCP";
 "mcpFailed" = "Impossibile avviare MCP. Verifica se è aperta un’altra copia di Winvela.";
 "vpnProfiles" = "Profili VPN";
 "vpnNone" = "Nessuna VPN";
