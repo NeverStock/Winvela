@@ -127,9 +127,12 @@
 "switcher" = "Sessions and connections";
 "startMenu" = "Open Start menu";
 "ctrlAltDel" = "Send Ctrl + Alt + Delete";
-"textMode" = "Text";
-"keyMode" = "Keys";
-"toggleMode" = "Switch input mode";
+"inputMode" = "Keyboard input";
+"textMode" = "Mac layout";
+"keyMode" = "PC layout";
+"vncKeyMode" = "Remote keys";
+"textModeHint" = "Type characters as they appear on your Mac.";
+"keyModeHint" = "Send key presses to the remote computer.";
 "toggleFull" = "Toggle full screen";
 "pin" = "Pin toolbar";
 "unpin" = "Unpin toolbar";

@@ -1,6 +1,6 @@
 # Podręcznik użytkownika Winvela
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [Wszystkie języki](../../README.md#user-guides) | [RDP](#łączenie-z-komputerem) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-i-sftp) | [Pomoc zdalna](#pomoc-zdalna) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ Włącz „**Otwieraj w osobnym oknie**”, aby przy kolejnych połączeniach pr
 | ⌘R | Odświeżenie listy SFTP |
 | ⌃⌘F | Włączenie lub wyłączenie trybu pełnoekranowego |
 
-Przyciski **Win** i **Ctrl Alt Del** wysyłają odpowiednie skróty do systemu Windows. Tryb „**Tekst**” wysyła znaki zgodnie z układem klawiatury Maca. Wybierz „**Klawisze**” w aplikacjach, które wymagają fizycznych naciśnięć klawiszy i układu Windows.
+Przyciski **Win** i **Ctrl Alt Del** wysyłają odpowiednie skróty do systemu Windows. Kliknij ikonę klawiatury na pasku narzędzi. Wybierz „**Układ Maca**”, aby wpisywać znaki jak na Macu, lub „**Układ PC**”, aby system Windows interpretował naciśnięcia klawiszy zgodnie z własnym układem. Znacznik wyboru wskazuje aktywny tryb.
 
 ## Ekran i sieć
 

@@ -1,6 +1,6 @@
 # Guide d’utilisation de Winvela
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [Toutes les langues](../../README.md#user-guides) | [RDP](#se-connecter-à-un-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-et-sftp) | [Assistance à distance](#assistance-à-distance) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ Activez « **Ouvrir dans une fenêtre séparée** » pour retrouver la taille et
 | ⌘R | Actualiser la liste SFTP |
 | ⌃⌘F | Activer ou quitter le plein écran |
 
-Les boutons **Win** et **Ctrl Alt Del** envoient ces raccourcis à Windows. Le mode « **Texte** » envoie les caractères selon la disposition du clavier du Mac. Choisissez « **Touches** » pour les logiciels qui attendent des frappes physiques et utilisent la disposition Windows.
+Les boutons **Win** et **Ctrl Alt Del** envoient ces raccourcis à Windows. Cliquez sur l’icône du clavier dans la barre d’outils. Choisissez « **Clavier du Mac** » pour saisir les caractères comme sur le Mac ou « **Clavier du PC** » pour que Windows interprète les frappes selon sa propre disposition. Une coche indique le mode actif.
 
 ## Régler l’affichage et le transport réseau
 

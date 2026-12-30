@@ -127,9 +127,12 @@
 "switcher" = "Sesje i połączenia";
 "startMenu" = "Otwórz menu Start";
 "ctrlAltDel" = "Wyślij Ctrl + Alt + Delete";
-"textMode" = "Tekst";
-"keyMode" = "Klawisze";
-"toggleMode" = "Zmień tryb wprowadzania";
+"inputMode" = "Wprowadzanie z klawiatury";
+"textMode" = "Układ Maca";
+"keyMode" = "Układ PC";
+"vncKeyMode" = "Klawisze PC";
+"textModeHint" = "Wpisuj znaki tak jak na Macu.";
+"keyModeHint" = "Wysyłaj naciśnięcia klawiszy do zdalnego komputera.";
 "toggleFull" = "Przełącz pełny ekran";
 "pin" = "Przypnij pasek";
 "unpin" = "Odepnij pasek";

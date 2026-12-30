@@ -127,9 +127,12 @@
 "switcher" = "Oturumlar ve bağlantılar";
 "startMenu" = "Başlat menüsünü aç";
 "ctrlAltDel" = "Ctrl + Alt + Delete gönder";
-"textMode" = "Metin";
-"keyMode" = "Tuşlar";
-"toggleMode" = "Giriş modunu değiştir";
+"inputMode" = "Klavye girişi";
+"textMode" = "Mac düzeni";
+"keyMode" = "PC düzeni";
+"vncKeyMode" = "PC tuşları";
+"textModeHint" = "Karakterleri Mac’teki gibi yazın.";
+"keyModeHint" = "Tuş basışlarını uzak bilgisayara gönderin.";
 "toggleFull" = "Tam ekranı aç veya kapat";
 "pin" = "Çubuğu sabitle";
 "unpin" = "Çubuğu serbest bırak";

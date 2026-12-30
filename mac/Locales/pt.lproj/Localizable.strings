@@ -127,9 +127,12 @@
 "switcher" = "Sessões e conexões";
 "startMenu" = "Abrir menu Iniciar";
 "ctrlAltDel" = "Enviar Ctrl + Alt + Delete";
-"textMode" = "Texto";
-"keyMode" = "Teclas";
-"toggleMode" = "Alterar modo de entrada";
+"inputMode" = "Entrada de teclado";
+"textMode" = "Layout do Mac";
+"keyMode" = "Layout do PC";
+"vncKeyMode" = "Teclas do PC";
+"textModeHint" = "Digite os caracteres como no Mac.";
+"keyModeHint" = "Envie as teclas pressionadas ao computador remoto.";
 "toggleFull" = "Alternar tela cheia";
 "pin" = "Fixar barra";
 "unpin" = "Desafixar barra";

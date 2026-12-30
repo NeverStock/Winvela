@@ -1,4 +1,4 @@
-# VPN profiles in Winvela 0.28.3
+# VPN profiles in Winvela 0.28.4
 
 ## Set up a connection
 

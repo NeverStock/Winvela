@@ -1,6 +1,6 @@
 # Guía de usuario de Winvela
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [Todos los idiomas](../../README.md#user-guides) | [RDP](#conectarte-a-un-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-y-sftp) | [Asistencia remota](#asistencia-remota) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ Activa **Abrir en una ventana independiente** para recuperar el tamaño y la pos
 | ⌘R | Actualizar la lista SFTP |
 | ⌃⌘F | Entrar o salir de la pantalla completa |
 
-Usa **Win** o **Ctrl Alt Del** en la barra para enviar esos atajos a Windows. **Texto** envía caracteres con la distribución de teclado del Mac. Elige **Teclas** si una aplicación necesita las pulsaciones físicas y la distribución de Windows.
+Usa **Win** o **Ctrl Alt Del** en la barra para enviar esos atajos a Windows. Haz clic en el icono del teclado de la barra. Elige **Teclado del Mac** para escribir como en el Mac o **Teclado del PC** para que Windows interprete las pulsaciones con su propia distribución. Una marca indica el modo activo.
 
 ## Ajustar la pantalla y la conexión
 

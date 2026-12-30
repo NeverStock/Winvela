@@ -127,9 +127,12 @@
 "switcher" = "Sitzungen und Verbindungen";
 "startMenu" = "Startmenü öffnen";
 "ctrlAltDel" = "Strg + Alt + Entf senden";
-"textMode" = "Text";
-"keyMode" = "Tasten";
-"toggleMode" = "Eingabemodus wechseln";
+"inputMode" = "Tastatureingabe";
+"textMode" = "Mac-Belegung";
+"keyMode" = "PC-Belegung";
+"vncKeyMode" = "PC-Tasten";
+"textModeHint" = "Zeichen wie auf dem Mac eingeben.";
+"keyModeHint" = "Tastenanschläge an den entfernten PC senden.";
 "toggleFull" = "Vollbild umschalten";
 "pin" = "Leiste fixieren";
 "unpin" = "Leiste lösen";

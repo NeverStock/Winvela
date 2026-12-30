@@ -127,9 +127,12 @@
 "switcher" = "会话与连接";
 "startMenu" = "打开“开始”菜单";
 "ctrlAltDel" = "发送 Ctrl + Alt + Delete";
-"textMode" = "文本";
-"keyMode" = "按键";
-"toggleMode" = "切换输入模式";
+"inputMode" = "键盘输入";
+"textMode" = "Mac 布局";
+"keyMode" = "电脑端布局";
+"vncKeyMode" = "远程按键";
+"textModeHint" = "按 Mac 的键盘布局输入字符。";
+"keyModeHint" = "将按键操作发送到远程电脑。";
 "toggleFull" = "切换全屏显示";
 "pin" = "固定工具栏";
 "unpin" = "取消固定工具栏";

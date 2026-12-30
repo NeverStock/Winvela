@@ -1,6 +1,6 @@
 # Winvela 사용 설명서
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [모든 언어](../../README.md#user-guides) | [RDP](#pc에-연결하기) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-및-sftp) | [원격 지원](#원격-지원) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ VNC로 직접 연결하면 세션이 암호화되지 않습니다. 신뢰할 수
 | ⌘R | SFTP 목록 새로 고침 |
 | ⌃⌘F | 전체 화면으로 전환하거나 전체 화면 종료하기 |
 
-도구 막대의 **Win** 또는 **Ctrl Alt Del** 버튼으로 해당 단축키를 Windows에 보냅니다. ‘**텍스트**’ 모드는 Mac 키보드 배열에 따라 문자를 보냅니다. 실제 키 입력과 Windows 키보드 배열이 필요한 앱에서는 ‘**키**’ 모드를 선택합니다.
+도구 막대의 **Win** 또는 **Ctrl Alt Del** 버튼으로 해당 단축키를 Windows에 보냅니다. 도구 막대에서 키보드 아이콘을 클릭합니다. Mac에서처럼 문자를 입력하려면 **Mac 배열**을 선택하고, Windows에서 자체 키보드 배열에 따라 키 입력을 처리하려면 **PC 배열**을 선택합니다. 현재 모드에는 체크 표시가 나타납니다.
 
 ## 화면 및 네트워크 조정하기
 

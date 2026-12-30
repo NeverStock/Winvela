@@ -127,9 +127,12 @@
 "switcher" = "세션 및 연결";
 "startMenu" = "시작 메뉴 열기";
 "ctrlAltDel" = "Ctrl + Alt + Delete 보내기";
-"textMode" = "텍스트";
-"keyMode" = "키";
-"toggleMode" = "입력 모드 전환";
+"inputMode" = "키보드 입력";
+"textMode" = "Mac 배열";
+"keyMode" = "PC 배열";
+"vncKeyMode" = "원격 키";
+"textModeHint" = "Mac에서와 같은 방식으로 문자를 입력합니다.";
+"keyModeHint" = "누른 키를 원격 PC로 보냅니다.";
 "toggleFull" = "전체 화면 전환";
 "pin" = "도구 막대 고정";
 "unpin" = "고정 해제";

@@ -127,9 +127,12 @@
 "switcher" = "Sessioni e connessioni";
 "startMenu" = "Apri il menu Start";
 "ctrlAltDel" = "Invia Ctrl + Alt + Canc";
-"textMode" = "Testo";
-"keyMode" = "Tasti";
-"toggleMode" = "Cambia modalità di input";
+"inputMode" = "Input da tastiera";
+"textMode" = "Layout Mac";
+"keyMode" = "Layout PC";
+"vncKeyMode" = "Tasti del PC";
+"textModeHint" = "Digita i caratteri come sul Mac.";
+"keyModeHint" = "Invia le pressioni dei tasti al computer remoto.";
 "toggleFull" = "Attiva o disattiva schermo intero";
 "pin" = "Fissa barra";
 "unpin" = "Sblocca barra";

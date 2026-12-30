@@ -127,9 +127,12 @@
 "switcher" = "Sessions et connexions";
 "startMenu" = "Ouvrir le menu Démarrer";
 "ctrlAltDel" = "Envoyer Ctrl + Alt + Suppr";
-"textMode" = "Texte";
-"keyMode" = "Touches";
-"toggleMode" = "Changer de mode de saisie";
+"inputMode" = "Saisie au clavier";
+"textMode" = "Clavier du Mac";
+"keyMode" = "Clavier du PC";
+"vncKeyMode" = "Touches du PC";
+"textModeHint" = "Saisir les caractères comme sur le Mac.";
+"keyModeHint" = "Envoyer les frappes à l’ordinateur distant.";
 "toggleFull" = "Basculer en plein écran";
 "pin" = "Épingler la barre";
 "unpin" = "Détacher la barre";

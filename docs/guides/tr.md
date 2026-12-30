@@ -1,6 +1,6 @@
 # Winvela Kullanım Kılavuzu
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [Tüm diller](../../README.md#user-guides) | [RDP](#bir-bilgisayara-bağlanma) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-ve-sftp) | [Uzaktan Yardım](#uzaktan-yardım) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ Araç çubuğunu açmak için yüzen düğmeye tıklayın. Düğmeyi sürükleye
 | ⌘R | SFTP listesini yenile |
 | ⌃⌘F | Tam ekrana geç veya tam ekrandan çık |
 
-Araç çubuğundaki **Win** ve **Ctrl Alt Del** düğmeleri ilgili kısayolları Windows’a gönderir. **Metin** modu karakterleri Mac klavye düzenine göre gönderir. Fiziksel tuşlara ve Windows klavye düzenine ihtiyaç duyan uygulamalarda **Tuşlar** modunu seçin.
+Araç çubuğundaki **Win** ve **Ctrl Alt Del** düğmeleri ilgili kısayolları Windows’a gönderir. Araç çubuğundaki klavye simgesine tıklayın. Mac’teki gibi yazmak için **Mac düzeni**, Windows’un tuşlara kendi klavye düzenine göre karşılık vermesi için **PC düzeni** seçeneğini kullanın. Onay işareti etkin modu gösterir.
 
 ## Görüntü ve ağ ayarları
 

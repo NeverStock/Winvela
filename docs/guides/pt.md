@@ -1,6 +1,6 @@
 # Guia do usuário do Winvela
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [Todos os idiomas](../../README.md#user-guides) | [RDP](#conectar-a-um-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-e-sftp) | [Assistência remota](#assistência-remota) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ Ative **Abrir em janela separada** para restaurar o tamanho e a posição da jan
 | ⌘R | Atualizar a lista SFTP |
 | ⌃⌘F | Entrar ou sair da tela cheia |
 
-Use **Win** e **Ctrl Alt Del** na barra para enviar esses comandos ao Windows. **Texto** envia caracteres com o layout do teclado do Mac. Escolha **Teclas** para apps que usam as teclas físicas e o layout do Windows.
+Use **Win** e **Ctrl Alt Del** na barra para enviar esses comandos ao Windows. Clique no ícone de teclado na barra de ferramentas. Escolha **Layout do Mac** para digitar como no Mac ou **Layout do PC** para que o Windows interprete as teclas pressionadas de acordo com o próprio layout. Uma marca de seleção indica o modo ativo.
 
 ## Ajustar a tela e a rede
 

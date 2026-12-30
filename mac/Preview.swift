@@ -365,7 +365,10 @@ extension Application {
     func testWindows(_ a:UInt64,_ b:UInt64) async {
         let sessions=m.sessions.map(\.id)
         area.openPanel()
-        area.toggleText()
+        area.textMode.menu?.performActionForItem(at:2)
+        check(area.canvas.raw && area.textMode.selectedMode.state == .on,"choose PC keyboard layout")
+        area.textMode.menu?.performActionForItem(at:2)
+        check(area.canvas.raw,"reselecting the current mode does not toggle it")
         area.moveButton.performClick(nil)
         await delay(0.4)
         check(windows.count==1 && m.active==nil && win.contentViewController===split,"detach current session to native window")
@@ -421,7 +424,7 @@ extension Application {
             let edit=NSApp.mainMenu?.items.first{$0.submenu?.title==L("edit")}?.submenu
             let target=edit?.items.first{$0.action == #selector(Canvas.paste(_:))}?.target as? Canvas
             check(inputCanvas===focusBefore && target===focusBefore && m.sessions.map(\.id)==sessions &&
-                  first.desktop.textMode.title==L("keyMode") && second.desktop.textMode.title==L("textMode") &&
+                  first.desktop.textMode.selectedMode.title==L("keyMode") && second.desktop.textMode.selectedMode.title==L("textMode") &&
                   first.desktop.moveButton.toolTip==L("moveIn") && !first.desktop.info.stringValue.contains("\u{00b7}"),
                   "two live desktops in "+id)
         }
@@ -905,9 +908,9 @@ extension Application {
             await delay(0.15)
             await snapshot("panel")
             let actions=area.stack.arrangedSubviews.compactMap{$0 as? SessionBarButton}.filter{!$0.isHidden}
-            check(area.typingButton.isHidden && actions.count==11 && area.hideButton.image==nil && area.hideButton.title==L("hide"),
+            check(area.typingButton.isHidden && actions.count==10 && !area.textMode.isHidden && area.hideButton.image==nil && area.hideButton.title==L("hide"),
                   "toolbar uses one text-only Hide action")
-            @MainActor func hover(_ button:SessionBarButton,_ inside:Bool){
+            @MainActor func hover(_ button:NSButton,_ inside:Bool){
                 let at=button.convert(NSPoint(x:button.bounds.midX,y:button.bounds.midY),to:nil)
                 let event=NSEvent.enterExitEvent(with:inside ? .mouseEntered:.mouseExited,location:at,
                     modifierFlags:[],timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:win.windowNumber,
@@ -945,6 +948,7 @@ extension Application {
             await snapshot("hover-hide",toolbarOnly:true)
             hover(area.hideButton,false)
             hover(area.textMode,true)
+            check(area.textMode.showsHover,"keyboard menu highlights on hover")
             await delay(0.1)
             await snapshot("hover-switch",toolbarOnly:true)
             hover(area.textMode,false)
@@ -976,6 +980,9 @@ extension Application {
                 applyLanguage(code)
                 area.view.layoutSubtreeIfNeeded()
                 check(area.hideButton.title==L("hide") && area.hideButton.image==nil &&
+                      area.textMode.title.isEmpty && area.textMode.image != nil &&
+                      area.textMode.frame.width+1>=area.textMode.intrinsicContentSize.width &&
+                      area.textMode.selectedMode.state == .on &&
                       actions.allSatisfy{$0.frame.width+1 >= $0.intrinsicContentSize.width && $0.frame.minX>=0 &&
                           $0.frame.maxX <= area.stack.bounds.width+1},
                       "narrow toolbar fits "+code)

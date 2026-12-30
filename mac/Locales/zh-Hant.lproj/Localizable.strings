@@ -127,9 +127,12 @@
 "switcher" = "工作階段與連線";
 "startMenu" = "開啟「開始」功能表";
 "ctrlAltDel" = "傳送 Ctrl + Alt + Delete";
-"textMode" = "文字";
-"keyMode" = "按鍵";
-"toggleMode" = "切換輸入模式";
+"inputMode" = "鍵盤輸入";
+"textMode" = "Mac 配置";
+"keyMode" = "電腦端配置";
+"vncKeyMode" = "遠端按鍵";
+"textModeHint" = "依照 Mac 的鍵盤配置輸入字元。";
+"keyModeHint" = "將按鍵操作傳送到遠端電腦。";
 "toggleFull" = "切換全螢幕";
 "pin" = "固定工具列";
 "unpin" = "取消固定工具列";

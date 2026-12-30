@@ -1,6 +1,6 @@
 # Using Winvela
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [All languages](https://github.com/NeverStock/Winvela#user-guides) | [RDP](#connect-to-a-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-and-sftp) | [Remote Assistance](#remote-assistance) | [MCP + Codex](#winvela-mcp)
 
@@ -87,7 +87,7 @@ Turn on **Open in a separate window** to restore a PC's window size and position
 | ⌘R | Refresh the SFTP list |
 | ⌃⌘F | Toggle full screen |
 
-Use the toolbar's **Win** or **Ctrl Alt Del** controls to send Windows shortcuts. **Text** sends characters using the Mac keyboard layout. Switch to **Keys** for applications that expect physical key presses and the Windows keyboard layout.
+Use the toolbar's **Win** or **Ctrl Alt Del** controls to send Windows shortcuts. Click the keyboard icon in the toolbar. Choose **Mac layout** to type characters as they appear on your Mac or **PC layout** to send key presses for Windows to interpret using its own layout. A checkmark shows the current mode.
 
 ## Adjust the display and transport
 

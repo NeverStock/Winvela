@@ -28,7 +28,7 @@
 - **SSH terminal.** Work in an interactive terminal with Unicode, color, scrollback and automatic resizing. Move a live shell between windows.
 - **SFTP browser.** Select multiple files and folders and transfer them in either direction, including nested and empty folders. Track speed and time remaining, cancel a transfer or continue working in another session.
 - **A desktop that fits.** Resize Windows with the Mac window or keep a fixed resolution. Adjust Windows DPI independently. Detach a running session and restore its window position next time.
-- **Native controls.** Move the floating toolbar button out of your way. Switch between text input and physical keys. Choose from 16 interface languages.
+- **Native controls.** Move the floating toolbar button out of your way. Use the keyboard menu to switch between Mac and Windows layouts in RDP. Choose from 16 interface languages.
 - **RDP clipboard.** Copy text, images, files and folders in both directions. Track file transfer speed and time remaining.
 - **RDP audio.** Sound and microphone input start off. Opt into live controls if you want to switch them during a session.
 - **Windows Remote Assistance (experimental).** Inspect encrypted `.msrcIncident` invitations locally. Request a screen view, then ask separately for keyboard and mouse control. Press Esc to return to viewing. Winvela 0.25.2 was tested with the built-in Remote Assistance wizard on one Windows 11 PC. See [compatibility and testing](docs/remote-assistance.md).
@@ -48,7 +48,7 @@ Winvela requires an **Apple silicon Mac running macOS 14 or later**. Winvela run
 
 ## User guides
 
-Each Winvela 0.28.3 guide covers VPN profiles, RDP, VNC, SSH, SFTP, Windows Remote Assistance, keyboard shortcuts and session settings. Follow **MCP + Codex** at the top of any guide for setup, permission prompts, two test requests and all 14 tools.
+Each Winvela 0.28.4 guide covers VPN profiles, RDP, VNC, SSH, SFTP, Windows Remote Assistance, keyboard shortcuts and session settings. Follow **MCP + Codex** at the top of any guide for setup, permission prompts, two test requests and all 14 tools.
 
 [Deutsch](docs/guides/de.md) | [English](docs/guide.md) | [Español](docs/guides/es.md) | [Français](docs/guides/fr.md) | [Italiano](docs/guides/it.md) | [Polski](docs/guides/pl.md) | [Português](docs/guides/pt.md) | [Türkçe](docs/guides/tr.md)
 

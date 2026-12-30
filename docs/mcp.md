@@ -1,6 +1,6 @@
 # Using Winvela with an MCP client
 
-Winvela 0.28.3 includes an optional local Model Context Protocol (MCP) server. It runs inside the Mac app bundle. An agent can inspect selected connections and ask to operate one remote session at a time. Keep the Winvela app open. There is no additional software to install on the remote computer.
+Winvela 0.28.4 includes an optional local Model Context Protocol (MCP) server. It runs inside the Mac app bundle. An agent can inspect selected connections and ask to operate one remote session at a time. Keep the Winvela app open. There is no additional software to install on the remote computer.
 
 ## MCP and Codex in your language
 

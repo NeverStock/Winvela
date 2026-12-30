@@ -1,6 +1,6 @@
 # Winvela verwenden
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [Alle Sprachen](../../README.md#user-guides) | [RDP](#mit-einem-pc-verbinden) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-und-sftp) | [Remoteunterstützung](#remoteunterstützung) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ Mit „**In eigenem Fenster öffnen**“ merkt sich Winvela Größe und Position
 | ⌘R | SFTP-Liste aktualisieren |
 | ⌃⌘F | Vollbildmodus ein- oder ausschalten |
 
-Über **Win** und **Ctrl Alt Del** in der Leiste sendest du die entsprechenden Tastenkombinationen an Windows. „**Text**“ verwendet die Mac-Tastaturbelegung. Wähle „**Tasten**“ für Programme, die physische Tastenanschläge und die Windows-Belegung erwarten.
+Über **Win** und **Ctrl Alt Del** in der Leiste sendest du die entsprechenden Tastenkombinationen an Windows. Klicke in der Leiste auf das Tastatursymbol. Wähle „**Mac-Belegung**“, um Zeichen wie auf dem Mac einzugeben, oder „**PC-Belegung**“, damit Windows die Tastenanschläge mit seiner eigenen Belegung verarbeitet. Ein Häkchen zeigt die aktuelle Auswahl.
 
 ## Anzeige und Netzwerk anpassen
 

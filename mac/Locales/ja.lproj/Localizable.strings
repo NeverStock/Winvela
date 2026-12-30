@@ -127,9 +127,12 @@
 "switcher" = "セッションと接続";
 "startMenu" = "スタートメニューを開く";
 "ctrlAltDel" = "Ctrl + Alt + Delete を送信";
-"textMode" = "テキスト";
-"keyMode" = "キー";
-"toggleMode" = "入力モードを切り替え";
+"inputMode" = "キーボード入力";
+"textMode" = "Mac の配列";
+"keyMode" = "PC の配列";
+"vncKeyMode" = "リモートキー";
+"textModeHint" = "Mac と同じ配列で文字を入力します。";
+"keyModeHint" = "押したキーをリモート PC に送信します。";
 "toggleFull" = "フルスクリーンを切り替え";
 "pin" = "バーを固定";
 "unpin" = "バーの固定を解除";

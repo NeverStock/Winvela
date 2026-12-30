@@ -127,9 +127,12 @@
 "switcher" = "Sesiones y conexiones";
 "startMenu" = "Abrir el menú Inicio";
 "ctrlAltDel" = "Enviar Ctrl + Alt + Supr";
-"textMode" = "Texto";
-"keyMode" = "Teclas";
-"toggleMode" = "Cambiar modo de entrada";
+"inputMode" = "Entrada de teclado";
+"textMode" = "Teclado del Mac";
+"keyMode" = "Teclado del PC";
+"vncKeyMode" = "Teclas del PC";
+"textModeHint" = "Escribe los mismos caracteres que en el Mac.";
+"keyModeHint" = "Envía las pulsaciones al equipo remoto.";
 "toggleFull" = "Alternar pantalla completa";
 "pin" = "Fijar barra";
 "unpin" = "Desfijar barra";

@@ -1,6 +1,6 @@
 # Guida all’uso di Winvela
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [Tutte le lingue](../../README.md#user-guides) | [RDP](#connettersi-a-un-pc) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-e-sftp) | [Assistenza remota](#assistenza-remota) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ Attiva **Apri in una finestra separata** per ripristinare posizione e dimensioni
 | ⌘R | Aggiornare l’elenco SFTP |
 | ⌃⌘F | Entra o esci dalla modalità a tutto schermo |
 
-Usa **Win** e **Ctrl Alt Del** sulla barra per inviare i relativi comandi a Windows. **Testo** invia caratteri secondo la disposizione della tastiera del Mac. Scegli **Tasti** per le app che richiedono la pressione dei tasti fisici e usano la disposizione di Windows.
+Usa **Win** e **Ctrl Alt Del** sulla barra per inviare i relativi comandi a Windows. Fai clic sull’icona della tastiera nella barra degli strumenti. Scegli **Layout Mac** per digitare i caratteri come sul Mac o **Layout PC** per far interpretare i tasti a Windows con il suo layout. Un segno di spunta indica la modalità attiva.
 
 ## Regolare lo schermo e la rete
 

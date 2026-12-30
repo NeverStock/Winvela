@@ -1,6 +1,6 @@
 # Winvela 使用指南
 
-**Winvela 0.28.3** | macOS 14+ | Apple silicon
+**Winvela 0.28.4** | macOS 14+ | Apple silicon
 
 [所有语言](../../README.md#user-guides) | [RDP](#连接到电脑) | [VPN](#vpn) | [VNC](#vnc) | [SSH / SFTP](#ssh-和-sftp) | [远程协助](#远程协助) | [MCP + Codex](#winvela-mcp)
 
@@ -83,7 +83,7 @@ OpenVPN 配置文件应内嵌证书和密钥。如果包含 `auth-user-pass`，�
 | ⌘R | 刷新 SFTP 列表 |
 | ⌃⌘F | 进入或退出全屏模式 |
 
-使用工具栏上的 **Win** 或 **Ctrl Alt Del** 向 Windows 发送相应的快捷键。“**文本**”模式会按 Mac 键盘布局发送字符。如果应用需要接收实际按键并使用 Windows 键盘布局，请选择“**按键**”。
+使用工具栏上的 **Win** 或 **Ctrl Alt Del** 向 Windows 发送相应的快捷键。点按工具栏上的键盘图标。选择“**Mac 布局**”可像在 Mac 上一样输入字符，选择“**电脑端布局**”则由 Windows 按自己的键盘布局处理按键。当前模式旁会显示勾号。
 
 ## 调整显示和网络传输
 

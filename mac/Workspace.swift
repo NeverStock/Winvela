@@ -29,6 +29,30 @@ func material(_ content:NSView,_ radius:CGFloat,interactive:Bool=true)->NSView {
 
 final class TopLeftView:NSView {override var isFlipped:Bool{true}}
 
+private extension NSButton {
+    func trackSessionHover(){
+        addTrackingArea(NSTrackingArea(rect:.zero,
+            options:[.mouseEnteredAndExited,.activeInActiveApp,.inVisibleRect],
+            owner:self,userInfo:nil))
+    }
+    func drawSessionHover(){
+        let contrast=NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        NSColor.labelColor.withAlphaComponent(contrast ? 0.25:0.15).setFill()
+        let rect=hoverRect, radius=rect.height/2
+        NSBezierPath(roundedRect:rect,xRadius:radius,yRadius:radius).fill()
+    }
+}
+
+extension NSButton {
+    // SF Symbols have different alignment insets. Center the highlight on
+    // the control and keep icon backgrounds circular regardless of the glyph.
+    var hoverRect:NSRect {
+        let height=min(30,bounds.height,bounds.width)
+        let width=title.isEmpty && !(self is NSPopUpButton) ? height:bounds.width
+        return NSRect(x:bounds.midX-width/2,y:bounds.midY-height/2,width:width,height:height)
+    }
+}
+
 // Keep the native button's image, tint, keyboard behaviour and accessibility.
 // Draw just the hover background, behind AppKit's normal content.
 final class SessionBarButton:NSButton {
@@ -39,9 +63,7 @@ final class SessionBarButton:NSButton {
 
     override init(frame:NSRect){
         super.init(frame:frame)
-        addTrackingArea(NSTrackingArea(rect:.zero,
-            options:[.mouseEnteredAndExited,.activeInActiveApp,.inVisibleRect],
-            owner:self,userInfo:nil))
+        trackSessionHover()
     }
     required init?(coder:NSCoder){fatalError()}
     override var intrinsicContentSize:NSSize {
@@ -65,21 +87,86 @@ final class SessionBarButton:NSButton {
         super.viewDidMoveToWindow()
         pointerInside=false
     }
-    // SF Symbols have different alignment insets. Center the highlight on
-    // the control and keep icon backgrounds circular regardless of the glyph.
-    var hoverRect:NSRect {
-        let height=min(30,bounds.height,bounds.width)
-        let width=title.isEmpty ? height:bounds.width
-        return NSRect(x:bounds.midX-width/2,y:bounds.midY-height/2,width:width,height:height)
-    }
     override func draw(_ dirtyRect:NSRect){
-        if showsHover {
-            let contrast=NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
-            NSColor.labelColor.withAlphaComponent(contrast ? 0.25:0.15).setFill()
-            let rect=hoverRect, radius=rect.height/2
-            NSBezierPath(roundedRect:rect,xRadius:radius,yRadius:radius).fill()
-        }
+        if showsHover {drawSessionHover()}
         super.draw(dirtyRect)
+    }
+}
+
+// A native pull-down keeps the keyboard icon and disclosure arrow visible.
+// AppKit uses the first menu item as its face, outside the list of choices.
+final class InputModeButton:NSPopUpButton {
+    private let face=NSMenuItem()
+    private let mac=NSMenuItem()
+    private let remote=NSMenuItem()
+    private var raw=false
+    private var pointerInside=false {
+        didSet {if oldValue != pointerInside {needsDisplay=true}}
+    }
+    var showsHover:Bool {pointerInside && isEnabled && !isHiddenOrHasHiddenAncestor}
+    override func mouseEntered(with event:NSEvent){super.mouseEntered(with:event);pointerInside=true}
+    override func mouseExited(with event:NSEvent){super.mouseExited(with:event);pointerInside=false}
+    override func viewDidHide(){super.viewDidHide();pointerInside=false}
+    override func viewDidMoveToWindow(){super.viewDidMoveToWindow();pointerInside=false}
+    override func draw(_ dirtyRect:NSRect){
+        if showsHover {drawSessionHover()}
+        super.draw(dirtyRect)
+    }
+    override var intrinsicContentSize:NSSize {NSSize(width:44,height:30)}
+
+    init(target:Workspace, action:Selector){
+        super.init(frame:.zero,pullsDown:true)
+        trackSessionHover()
+        bezelStyle = .accessoryBarAction
+        isBordered=false
+        font = .systemFont(ofSize:13,weight:.medium)
+        contentTintColor = .labelColor
+        alignment = .center
+        setContentCompressionResistancePriority(.required,for:.horizontal)
+        setContentHuggingPriority(.defaultHigh,for:.horizontal)
+        heightAnchor.constraint(equalToConstant:30).isActive=true
+        autoenablesItems=false
+        (cell as? NSPopUpButtonCell)?.altersStateOfSelectedItem=false
+        face.title=""
+        face.image=NSImage(systemSymbolName:"keyboard",accessibilityDescription:nil)
+        imagePosition = .imageOnly
+        mac.image=NSImage(systemSymbolName:"laptopcomputer",accessibilityDescription:nil)
+        remote.image=NSImage(systemSymbolName:"desktopcomputer",accessibilityDescription:nil)
+        for choice in [mac,remote] {
+            choice.target=target
+            choice.action=action
+        }
+        menu?.addItem(face)
+        menu?.addItem(mac)
+        menu?.addItem(remote)
+        configure(raw:false,vnc:false)
+    }
+    required init?(coder:NSCoder){fatalError()}
+
+    func configure(raw:Bool,vnc:Bool){
+        mac.title=L("textMode")
+        remote.title=L(vnc ? "vncKeyMode":"keyMode")
+        mac.toolTip=L("textModeHint")
+        remote.toolTip=L("keyModeHint")
+        if #available(macOS 14.4,*) {
+            mac.subtitle=mac.toolTip
+            remote.subtitle=remote.toolTip
+        }
+        menu?.title=L("inputMode")
+        setAccessibilityLabel(L("inputMode"))
+        selectMode(raw:raw)
+    }
+    func isRemote(_ item:NSMenuItem)->Bool {item===remote}
+    var selectedMode:NSMenuItem {raw ? remote:mac}
+    func selectMode(raw:Bool) {
+        self.raw=raw
+        mac.state=raw ? .off:.on
+        remote.state=raw ? .on:.off
+        synchronizeTitleAndSelectedItem()
+        let help=selectedMode.toolTip ?? ""
+        toolTip=L("inputMode")+" — "+selectedMode.title+"\n"+help
+        setAccessibilityValue(selectedMode.title)
+        setAccessibilityHelp(help)
     }
 }
 
@@ -189,7 +276,7 @@ final class Workspace:NSViewController{
     let name=NSTextField(labelWithString:"")
     let info=NSTextField(labelWithString:"")
     private var captions=[(SessionBarButton,String,String)]()
-    let textMode=SessionBarButton()
+    lazy var textMode=InputModeButton(target:self,action:#selector(chooseInputMode(_:)))
     let typingButton=SessionBarButton()
     let winKey=SessionBarButton()
     let attention=SessionBarButton()
@@ -238,7 +325,6 @@ final class Workspace:NSViewController{
         b.setContentCompressionResistancePriority(.required,for:.horizontal)
         b.setContentHuggingPriority(.defaultHigh,for:.horizontal)
         b.heightAnchor.constraint(equalToConstant:30).isActive=true
-        if b===textMode {b.widthAnchor.constraint(greaterThanOrEqualToConstant:78).isActive=true}
         if title=="cancel" {b.widthAnchor.constraint(greaterThanOrEqualToConstant:124).isActive=true}
         return b
     }
@@ -305,7 +391,7 @@ final class Workspace:NSViewController{
             labels,
             button("Win",nil,"startMenu",#selector(startMenu),winKey),
             button("Ctrl Alt Del",nil,"ctrlAltDel",#selector(secureAttention),attention),
-            button("textMode",nil,"toggleMode",#selector(toggleText),textMode),
+            textMode,
             button("","keyboard.fill","disableTypingPreview",#selector(toggleTypingPreview),typingButton),
             button("","speaker.slash","enableSound",#selector(toggleSpeaker),speaker),
             button("","mic.slash","enableMic",#selector(toggleMicrophone),microphone),
@@ -327,7 +413,6 @@ final class Workspace:NSViewController{
         view.addSubview(drawer)
     }
     private func caption(_ key:String)->String{
-        if key=="textMode" {return L(canvas.raw ? "keyMode":"textMode")}
         if key.isEmpty || key=="Win" || key=="Ctrl Alt Del" {return key}
         return L(key)
     }
@@ -341,6 +426,7 @@ final class Workspace:NSViewController{
         bubbleControl.toolTip=L("dragBar")
         bubbleControl.setAccessibilityLabel(L("showBar"))
         waitLabel.stringValue=model.session(canvas.id)?.status ?? L("connecting")
+        textMode.configure(raw:canvas.raw,vnc:model.session(canvas.id)?.kind == .vnc)
         updatePin()
         updateTypingPreview()
         updateAudio(force:true)
@@ -354,10 +440,11 @@ final class Workspace:NSViewController{
     }
     func activate(_ id:UInt64){
         _=view
+        textMode.menu?.cancelTrackingWithoutAnimation()
         ready=false
         canvas.reset(id)
         canvas.raw=model.rawInput[id] ?? false
-        textMode.title=caption("textMode")
+        textMode.configure(raw:canvas.raw,vnc:model.session(id)?.kind == .vnc)
         previousFrames=0
         previousTime=Date()
         showing=pinned
@@ -367,6 +454,7 @@ final class Workspace:NSViewController{
     }
     func deactivate(){
         guard isViewLoaded else{return}
+        textMode.menu?.cancelTrackingWithoutAnimation()
         ready=false
         expanded=false
         secure?.view.removeFromSuperview()
@@ -413,6 +501,7 @@ final class Workspace:NSViewController{
         name.toolTip=s.name+"\n"+s.address
         if active != ready || winKey.isHidden != s.kind.usesSSH {
             ready=active
+            textMode.configure(raw:canvas.raw,vnc:s.kind == .vnc)
             refresh()
             canvas.resized()
         }
@@ -554,11 +643,15 @@ final class Workspace:NSViewController{
     }
     @objc func startMenu(){if ready{canvas.chord([0x15b])}}
     @objc func secureAttention(){if ready{canvas.chord([29,56,0x153])}}
-    @objc func toggleText(){
-        canvas.releaseInput()
-        canvas.raw.toggle()
-        model.rawInput[canvas.id]=canvas.raw
-        textMode.title=caption("textMode")
+    @objc private func chooseInputMode(_ item:NSMenuItem){
+        guard ready,canvas.enabled,item.menu===textMode.menu else{return}
+        let raw=textMode.isRemote(item)
+        if raw != canvas.raw {
+            canvas.releaseInput()
+            canvas.raw=raw
+            model.rawInput[canvas.id]=raw
+        }
+        textMode.selectMode(raw:raw)
         view.window?.makeFirstResponder(canvas)
     }
     @objc func fullScreen(){view.window?.toggleFullScreen(nil)}
