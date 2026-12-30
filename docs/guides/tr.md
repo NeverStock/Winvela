@@ -120,6 +120,8 @@ Winvela’nın yerel MCP sunucusu varsayılan olarak kapalıdır. Uzak bilgisaya
 
 ### Codex kurulumu
 
+Codex’te `winvela` araçlarını kullanın ve Codex’in Winvela’yı `--mcp` ile doğrudan başlatmasını sağlayın. Araya bir Python veya kabuk betiği girerse Winvela, Codex’in kimliğini doğrulayamayabilir. Bu durumda **Her zaman izin ver** seçeneği devre dışı kalır.
+
 Tek bir yöntem seçin. Winvela’da **Codex** → **Kopyala** yolunu izleyin. Bloğu `~/.codex/config.toml` dosyasına ekleyin veya mevcut bölümü yinelemeden güncelleyin. Örnekte Winvela, Uygulamalar klasöründedir.
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Codex istemcisini yeniden başlatın ve sunucuları `/mcp` ile kontrol edin. Diğer MCP istemcileri için Winvela’daki **JSON** yapılandırmasını kopyalayın. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**Kurulumdan ve her Winvela güncellemesinden sonra** Winvela’yı açın, Codex’i kullandığınız uygulamadan tamamen çıkın (⌘Q) ve uygulamayı yeniden açın. Codex CLI kullanıyorsanız Terminal’de programdan çıkıp yeniden başlatın. `/mcp` ile açılan listede `winvela` öğesini arayın.
+
+Diğer MCP istemcileri için Winvela’daki **JSON** yapılandırmasını kopyalayın. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### İlk deneme ve izinler
 
@@ -178,7 +182,7 @@ macOS menü çubuğunda **MCP** düğmesine tıklayın veya **Winvela → MCP de
 
 ### Sorun giderme
 
-Araçlar görünmüyorsa yolu kontrol edin ve güncellemeden sonra Codex’i yeniden başlatın. Bilgisayar eksikse kayıtlı profili ve seçimi kontrol edin. Giriş için oturum penceresini geri yükleyin ve yerel iletişim kutularını kapatın. Süresi dolan istekleri yineleyin.
+Araçlar görünmüyorsa veya `Transport closed` hatası alıyorsanız `codex mcp get winvela` komutuyla Winvela’nın yolunu kontrol edin ve Codex’i yeniden başlatın. Bilgisayar eksikse kayıtlı profili ve seçimi kontrol edin. Giriş için oturum penceresini geri yükleyin ve yerel iletişim kutularını kapatın. Süresi dolan istekleri yineleyin.
 
 Codex kaydını kaldırmak için `codex mcp remove winvela` komutunu çalıştırın.
 

@@ -120,6 +120,8 @@ Winvela 內建的本機 MCP 伺服器預設為關閉。遠端電腦不需要安�
 
 ### 設定 Codex
 
+請在 Codex 中使用 `winvela` 的工具，讓 Codex 直接以 `--mcp` 參數啟動 Winvela。透過 Python 或 Shell 指令稿啟動時，Winvela 可能無法驗證 Codex 的簽章，導致「**永遠允許**」按鈕無法使用。
+
 請選用其中一種方式。在 Winvela 中按一下 **Codex** → **拷貝**。將設定區塊加入 `~/.codex/config.toml`。若已有同名區段，請直接更新，避免重複。範例假設 Winvela 安裝在「應用程式」檔案夾。
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-重新啟動 Codex 用戶端，使用 `/mcp` 查看伺服器列表。其他 MCP 用戶端可使用從 Winvela 拷貝的 **JSON** 設定。 [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**初次設定後及每次更新 Winvela 後**，請開啟 Winvela，完全結束執行 Codex 的 App（⌘Q），再重新開啟該 App。若使用 Codex CLI，請在「終端機」中結束並重新啟動 Codex CLI。用 `/mcp` 確認列表中有 `winvela`。
+
+其他 MCP 用戶端可使用從 Winvela 拷貝的 **JSON** 設定。 [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### 首次測試與授權
 
@@ -178,7 +182,7 @@ codex mcp get winvela
 
 ### 疑難排解
 
-若未顯示工具，請確認路徑並在更新 Winvela 後重新啟動 Codex。若找不到電腦，請檢查連線是否已儲存並勾選。傳送輸入前，請還原工作階段視窗並關閉本機對話框。要求逾時後可重新提出。
+若未顯示工具或出現 `Transport closed` 錯誤，請用 `codex mcp get winvela` 檢查 Winvela 的路徑，然後重新啟動 Codex。若找不到電腦，請檢查連線是否已儲存並勾選。傳送輸入前，請還原工作階段視窗並關閉本機對話框。要求逾時後可重新提出。
 
 執行 `codex mcp remove winvela` 即可從 Codex 移除此設定。
 

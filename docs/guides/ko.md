@@ -120,6 +120,8 @@ Winvela에 내장된 로컬 MCP 서버는 기본적으로 꺼져 있습니다. �
 
 ### Codex 설정
 
+Codex에서 `winvela` 도구를 사용하고 Codex가 `--mcp` 인수로 Winvela를 직접 실행하도록 설정하세요. Python이나 셸 스크립트를 거치면 Winvela가 Codex의 서명을 확인하지 못해 **항상 허용** 버튼이 비활성화될 수 있습니다.
+
 한 가지 방법을 선택하세요. Winvela에서 **Codex** → **복사하기** 버튼을 누르세요. `~/.codex/config.toml` 파일에 복사한 내용을 추가하세요. 기존 섹션이 있으면 중복으로 만들지 말고 수정하세요. 이 예시는 Winvela가 응용 프로그램 폴더에 있는 경우입니다.
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Codex 클라이언트를 다시 시작하고 `/mcp` 명령으로 서버 목록을 확인하세요. 다른 MCP 클라이언트에는 Winvela에서 **JSON** 설정을 복사하세요. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**처음 설정한 뒤와 Winvela를 업데이트할 때마다** Winvela를 열고 Codex를 사용하는 앱을 완전히 종료한 다음(⌘Q) 다시 여세요. Codex CLI를 사용한다면 터미널에서 종료한 뒤 다시 실행하세요. `/mcp` 목록에 `winvela`가 있는지 확인하세요.
+
+다른 MCP 클라이언트에는 Winvela에서 **JSON** 설정을 복사하세요. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### 첫 테스트와 권한 승인
 
@@ -178,7 +182,7 @@ macOS 메뉴 막대에서 **MCP**를 클릭하거나 **Winvela → MCP 제어 �
 
 ### 문제 해결
 
-도구가 없으면 경로를 확인하고 업데이트 후 Codex를 다시 시작하세요. PC가 보이지 않으면 저장된 프로필과 선택 상태를 확인하세요. 입력하려면 세션 윈도우를 복원하고 Mac의 대화상자를 닫으세요. 요청이 만료되면 다시 시도하세요.
+도구가 보이지 않거나 `Transport closed` 오류가 나타나면 `codex mcp get winvela` 명령으로 Winvela 경로를 확인하고 Codex를 다시 시작하세요. PC가 보이지 않으면 저장된 프로필과 선택 상태를 확인하세요. 입력하려면 세션 윈도우를 복원하고 Mac의 대화상자를 닫으세요. 요청이 만료되면 다시 시도하세요.
 
 Codex에서 등록을 해제하려면 `codex mcp remove winvela` 명령을 실행하세요.
 

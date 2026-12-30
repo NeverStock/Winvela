@@ -120,6 +120,8 @@ Primero activa MCP. Después marca solo los perfiles guardados que quieras compa
 
 ### Configurar Codex
 
+Usa las herramientas de `winvela` en Codex y deja que Codex inicie Winvela directamente con `--mcp`. Si usas un script de Python o de shell, es posible que Winvela no pueda verificar la identidad de Codex y desactive **Permitir siempre**.
+
 Elige un método. En Winvela, pulsa **Codex** → **Copiar**. Añade el bloque a `~/.codex/config.toml` o actualiza la sección existente sin duplicarla. El ejemplo supone que Winvela está en Aplicaciones.
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Reinicia el cliente de Codex y consulta los servidores con `/mcp`. Para otros clientes MCP, copia la configuración **JSON** de Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**Después de la configuración y de cada actualización de Winvela**, abre Winvela, sal por completo de la app donde usas Codex (⌘Q) y vuelve a abrirla. Si usas Codex CLI, sal del programa y vuelve a iniciarlo en Terminal. Comprueba que `winvela` aparezca en `/mcp`.
+
+Para otros clientes MCP, copia la configuración **JSON** de Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### Primera prueba y permisos
 
@@ -178,7 +182,7 @@ Usa primero una de las dos herramientas de listado. Para conectarte utiliza `pro
 
 ### Solución de problemas
 
-Si no aparecen las herramientas, revisa la ruta y reinicia Codex tras actualizar Winvela. Si falta un PC, comprueba su perfil y selección. Para enviar entradas, restaura la ventana y cierra los diálogos locales. Repite las solicitudes caducadas.
+Si faltan herramientas o aparece `Transport closed`, comprueba la ruta de Winvela con `codex mcp get winvela` y reinicia Codex. Si falta un PC, comprueba su perfil y selección. Para enviar entradas, restaura la ventana y cierra los diálogos locales. Repite las solicitudes caducadas.
 
 Para eliminar la entrada de Codex, ejecuta `codex mcp remove winvela`.
 

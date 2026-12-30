@@ -120,6 +120,8 @@ Najpierw włącz MCP, a następnie zaznacz tylko te zapisane profile, które chc
 
 ### Konfiguracja Codex
 
+Korzystaj z narzędzi `winvela` w Codex i pozwól, aby Codex uruchamiał aplikację Winvela bezpośrednio z argumentem `--mcp`. Skrypt w języku Python lub skrypt powłoki może uniemożliwić weryfikację klienta Codex. Wtedy opcja **Zawsze zezwalaj** będzie niedostępna.
+
 Wybierz jedną metodę. W aplikacji Winvela kliknij **Codex** → **Kopiuj**. Dodaj blok do pliku `~/.codex/config.toml` lub zaktualizuj istniejącą sekcję, aby jej nie powielać. Przykład zakłada instalację w folderze Aplikacje.
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Uruchom ponownie klienta Codex i sprawdź serwery za pomocą `/mcp`. Dla innych klientów MCP skopiuj konfigurację **JSON** z aplikacji Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**Po konfiguracji i każdej aktualizacji aplikacji Winvela** otwórz ją, całkowicie zamknij aplikację, w której używasz Codex (⌘Q), i uruchom ją ponownie. Jeśli używasz Codex CLI, zakończ jego działanie i uruchom go ponownie w Terminalu. Sprawdź, czy na liście `/mcp` widnieje `winvela`.
+
+Dla innych klientów MCP skopiuj konfigurację **JSON** z aplikacji Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### Pierwszy test i uprawnienia
 
@@ -178,7 +182,7 @@ Najpierw użyj jednego z dwóch narzędzi do wyświetlania list. Połączenie wy
 
 ### Rozwiązywanie problemów
 
-Jeśli brakuje narzędzi, sprawdź ścieżkę i po aktualizacji uruchom Codex ponownie. Jeśli brakuje komputera, sprawdź zapisany profil i zaznaczenie. Przywróć okno sesji i zamknij lokalne okna dialogowe. Po upływie limitu ponów żądanie.
+Jeśli brakuje narzędzi lub pojawia się błąd `Transport closed`, sprawdź ścieżkę do aplikacji Winvela poleceniem `codex mcp get winvela` i uruchom ponownie klienta Codex. Jeśli brakuje komputera, sprawdź zapisany profil i zaznaczenie. Przywróć okno sesji i zamknij lokalne okna dialogowe. Po upływie limitu ponów żądanie.
 
 Aby usunąć wpis z Codex, wykonaj `codex mcp remove winvela`.
 

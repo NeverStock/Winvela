@@ -120,6 +120,8 @@ Winvela 内置的本地 MCP 服务器默认关闭。远程电脑无需安装额�
 
 ### 配置 Codex
 
+请在 Codex 中使用 `winvela` 的工具，让 Codex 直接用 `--mcp` 参数启动 Winvela。通过 Python 或 Shell 脚本启动时，Winvela 可能无法验证 Codex 的签名，导致“**始终允许**”按钮不可用。
+
 任选一种配置方式。在 Winvela 中点按 **Codex** → **拷贝**。将配置块添加到 `~/.codex/config.toml`。若已有同名配置节，请直接更新，避免重复。示例假设 Winvela 安装在“应用程序”文件夹中。
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-重新启动 Codex 客户端，用 `/mcp` 查看服务器列表。对于其他 MCP 客户端，可从 Winvela 拷贝 **JSON** 配置。 [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**首次配置后及每次更新 Winvela 后**，请打开 Winvela，完全退出运行 Codex 的应用（⌘Q），然后重新打开该应用。如果使用 Codex CLI，请在终端中退出并重新启动 Codex CLI。用 `/mcp` 确认列表中有 `winvela`。
+
+对于其他 MCP 客户端，可从 Winvela 拷贝 **JSON** 配置。 [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### 首次测试与授权
 
@@ -178,7 +182,7 @@ codex mcp get winvela
 
 ### 故障排查
 
-如果没有工具，请检查路径并在更新 Winvela 后重新启动 Codex。如果找不到电脑，请检查连接是否已保存并勾选。发送输入前，请还原会话窗口并关闭本机对话框。请求过期后可重新发起。
+如果看不到工具或出现 `Transport closed` 错误，请用 `codex mcp get winvela` 检查 Winvela 的路径，然后重新启动 Codex。如果找不到电脑，请检查连接是否已保存并勾选。发送输入前，请还原会话窗口并关闭本机对话框。请求过期后可重新发起。
 
 运行 `codex mcp remove winvela` 可从 Codex 中移除此配置。
 

@@ -120,6 +120,8 @@ Activez d’abord MCP, puis cochez uniquement les profils enregistrés à partag
 
 ### Configurer Codex
 
+Utilisez les outils de `winvela` dans Codex et laissez Codex lancer Winvela directement avec `--mcp`. Un script Python ou shell peut empêcher Winvela de vérifier l’identité de Codex et rendre l’option « **Toujours autoriser** » indisponible.
+
 Choisissez une méthode. Dans Winvela, cliquez sur **Codex** → **Copier**. Ajoutez le bloc à `~/.codex/config.toml` ou mettez à jour la section existante sans la dupliquer. L’exemple suppose que Winvela se trouve dans Applications.
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Redémarrez le client Codex et vérifiez la liste avec `/mcp`. Pour les autres clients MCP, copiez la configuration **JSON** de Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**Après la configuration et chaque mise à jour de Winvela**, ouvrez Winvela, quittez complètement l’app qui exécute Codex (⌘Q), puis relancez-la. Si vous utilisez Codex CLI, quittez-le et relancez-le dans Terminal. Vérifiez que `winvela` figure dans la liste affichée par `/mcp`.
+
+Pour les autres clients MCP, copiez la configuration **JSON** de Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### Premier essai et autorisations
 
@@ -178,7 +182,7 @@ Commencez par l’un des deux outils de liste. Utilisez `profileId` pour la conn
 
 ### Dépannage
 
-Si les outils manquent, vérifiez le chemin et redémarrez Codex après la mise à jour. Si un PC manque, vérifiez son profil et sa sélection. Pour envoyer des saisies, réaffichez la fenêtre et fermez les dialogues locaux. Renouvelez toute demande expirée.
+Si des outils manquent ou si le message `Transport closed` apparaît, vérifiez le chemin de Winvela avec `codex mcp get winvela` et redémarrez Codex. Si un PC manque, vérifiez son profil et sa sélection. Pour envoyer des saisies, réaffichez la fenêtre et fermez les dialogues locaux. Renouvelez toute demande expirée.
 
 Pour retirer l’entrée de Codex, exécutez `codex mcp remove winvela`.
 

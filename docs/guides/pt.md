@@ -120,6 +120,8 @@ Primeiro ative o MCP. Depois marque apenas os perfis salvos que deseja compartil
 
 ### Configurar o Codex
 
+Use as ferramentas de `winvela` no Codex e deixe o Codex iniciar o Winvela diretamente com `--mcp`. Um script em Python ou de shell pode impedir que o Winvela verifique a identidade do Codex e deixar a opção **Permitir sempre** indisponível.
+
 Escolha um método. No Winvela, clique em **Codex** → **Copiar**. Adicione o bloco a `~/.codex/config.toml` ou atualize a seção existente sem duplicá-la. O exemplo considera o Winvela instalado em Aplicativos.
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Reinicie o cliente do Codex e confira os servidores com `/mcp`. Para outros clientes MCP, copie a configuração **JSON** do Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**Após a configuração e cada atualização do Winvela**, abra o Winvela, encerre por completo o app em que usa o Codex (⌘Q) e abra-o novamente. Se usar o Codex CLI, encerre-o e reinicie-o no Terminal. Confira se `winvela` aparece na lista de `/mcp`.
+
+Para outros clientes MCP, copie a configuração **JSON** do Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### Primeiro teste e permissões
 
@@ -178,7 +182,7 @@ Comece com uma das duas ferramentas de listagem. Use `profileId` para conectar e
 
 ### Solução de problemas
 
-Se faltarem ferramentas, verifique o caminho e reinicie o Codex após atualizar o Winvela. Se faltar um PC, confira o perfil salvo e a seleção. Para enviar comandos, restaure a janela da sessão e feche os diálogos locais. Repita solicitações expiradas.
+Se faltarem ferramentas ou aparecer o erro `Transport closed`, verifique o caminho do Winvela com `codex mcp get winvela` e reinicie o Codex. Se faltar um PC, confira o perfil salvo e a seleção. Para enviar comandos, restaure a janela da sessão e feche os diálogos locais. Repita solicitações expiradas.
 
 Para remover a entrada do Codex, execute `codex mcp remove winvela`.
 

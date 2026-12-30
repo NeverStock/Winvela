@@ -120,6 +120,8 @@ Attiva prima MCP, poi seleziona solo i profili salvati che intendi condividere. 
 
 ### Configurare Codex
 
+Usa gli strumenti di `winvela` in Codex e lascia che Codex avvii Winvela direttamente con `--mcp`. Uno script Python o di shell può impedire a Winvela di verificare l’identità di Codex e rendere non disponibile **Consenti sempre**.
+
 Scegli un metodo. In Winvela fai clic su **Codex** → **Copia**. Aggiungi il blocco a `~/.codex/config.toml` o aggiorna la sezione esistente senza duplicarla. L’esempio presuppone che Winvela sia in Applicazioni.
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Riavvia il client Codex e controlla i server con `/mcp`. Per altri client MCP, copia la configurazione **JSON** da Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**Dopo la configurazione e ogni aggiornamento di Winvela**, apri Winvela, esci completamente dall’app in cui usi Codex (⌘Q) e riaprila. Se usi Codex CLI, esci e riavvialo in Terminale. Verifica che `winvela` compaia nell’elenco di `/mcp`.
+
+Per altri client MCP, copia la configurazione **JSON** da Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### Prima prova e autorizzazioni
 
@@ -178,7 +182,7 @@ Usa prima uno dei due strumenti di elenco. Per connetterti usa `profileId`, per 
 
 ### Risoluzione dei problemi
 
-Se mancano gli strumenti, controlla il percorso e riavvia Codex dopo l’aggiornamento. Se manca un PC, verifica il profilo salvato e la selezione. Per inviare input, ripristina la finestra e chiudi i dialoghi locali. Ripeti le richieste scadute.
+Se mancano strumenti o compare `Transport closed`, verifica il percorso di Winvela con `codex mcp get winvela` e riavvia Codex. Se manca un PC, verifica il profilo salvato e la selezione. Per inviare input, ripristina la finestra e chiudi i dialoghi locali. Ripeti le richieste scadute.
 
 Per rimuovere la voce da Codex, esegui `codex mcp remove winvela`.
 

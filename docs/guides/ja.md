@@ -120,6 +120,8 @@ Winvela 内蔵のローカル MCP サーバは初期設定でオフです。接�
 
 ### Codex の設定
 
+Codex では `winvela` のツールを使い、Codex から `--mcp` を指定して Winvela を直接起動してください。Python やシェルのスクリプトを介して起動すると、Winvela が Codex の署名を確認できず、「**常に許可**」が使えなくなることがあります。
+
 次のいずれかの方法で設定します。Winvela で **Codex** → **コピー** をクリックします。コピーした内容を `~/.codex/config.toml` に追加します。同じセクションがすでにある場合は、重複させずに更新します。次の例では Winvela を「アプリケーション」にインストールしています。
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Codex クライアントを再起動し、`/mcp` でサーバ一覧を確認します。他の MCP クライアントでは、Winvela から **JSON** 設定をコピーします。 [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**初期設定後と Winvela をアップデートするたびに**、Winvela を開き、Codex を使っているアプリを完全に終了して（⌘Q）から開き直します。Codex CLI を使っている場合は、ターミナルでいったん終了してから起動し直します。`/mcp` の一覧に `winvela` があることを確認してください。
+
+他の MCP クライアントでは、Winvela から **JSON** 設定をコピーします。 [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### 最初のテストとアクセス許可
 
@@ -178,7 +182,7 @@ macOS のメニューバーで **MCP** をクリックするか、**Winvela → 
 
 ### トラブルシューティング
 
-ツールが表示されない場合はパスを確認し、更新後に Codex を再起動します。PC が見つからない場合は保存済みの接続と選択状態を確認します。入力時はウインドウを元に戻し、Mac 側のダイアログを閉じます。期限切れの要求は再送します。
+ツールが表示されない場合や `Transport closed` と表示された場合は、`codex mcp get winvela` で Winvela のパスを確認し、Codex を再起動してください。PC が見つからない場合は保存済みの接続と選択状態を確認します。入力時はウインドウを元に戻し、Mac 側のダイアログを閉じます。期限切れの要求は再送します。
 
 Codex の登録を削除するには `codex mcp remove winvela` を実行します。
 

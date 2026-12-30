@@ -120,6 +120,8 @@ Schalte zuerst MCP ein. Wähle dann nur die gespeicherten Profile aus, die du fr
 
 ### Codex einrichten
 
+Verwende in Codex die Werkzeuge von `winvela`. Lass Codex Winvela direkt mit `--mcp` starten. Bei einem Start über ein Python- oder Shellskript kann Winvela Codex unter Umständen nicht verifizieren. Dann ist **Immer erlauben** deaktiviert.
+
 Wähle eine der beiden Methoden. Klicke in Winvela auf **Codex** → **Kopieren**. Füge den Block in `~/.codex/config.toml` ein oder aktualisiere den vorhandenen Abschnitt, ohne ihn zu duplizieren. Das Beispiel setzt eine Installation unter „Programme“ voraus.
 
 ```toml
@@ -135,7 +137,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Starte den Codex-Client neu und prüfe die Server mit `/mcp`. Für andere MCP-Clients kopierst du die **JSON**-Konfiguration aus Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**Nach der Einrichtung und nach jedem Winvela-Update** öffnest du Winvela, beendest die App, in der Codex läuft, vollständig (⌘Q) und öffnest sie erneut. Wenn du die Codex CLI verwendest, beende sie im Terminal und starte sie neu. Prüfe mit `/mcp`, ob `winvela` aufgeführt ist.
+
+Für andere MCP-Clients kopierst du die **JSON**-Konfiguration aus Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### Erster Test und Freigaben
 
@@ -178,7 +182,7 @@ Rufe zuerst eines der beiden Listenwerkzeuge auf. Nutze `profileId` zum Verbinde
 
 ### Probleme lösen
 
-Fehlen Werkzeuge, prüfe den Pfad und starte Codex nach einem Update neu. Fehlt ein PC, prüfe das gespeicherte Profil und die Auswahl. Blende das Sitzungsfenster ein und schließe lokale Dialoge. Wiederhole abgelaufene Anfragen.
+Wenn Werkzeuge fehlen oder `Transport closed` erscheint, prüfe den Pfad zu Winvela mit `codex mcp get winvela` und starte Codex neu. Fehlt ein PC, prüfe das gespeicherte Profil und die Auswahl. Blende das Sitzungsfenster ein und schließe lokale Dialoge. Wiederhole abgelaufene Anfragen.
 
 Mit `codex mcp remove winvela` entfernst du den Eintrag aus Codex.
 

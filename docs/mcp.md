@@ -22,6 +22,8 @@ Winvela 0.28.4 includes an optional local Model Context Protocol (MCP) server. I
 
 ### Codex
 
+**Let Codex start Winvela directly.** Set `command` to the Winvela executable and pass `--mcp` in `args`. Use the registered `winvela` tools for every Winvela request. Avoid Python wrappers and shell scripts. Winvela checks the signature of the process that started the connector. If a wrapper prevents Winvela from verifying Codex, **Always Allow** is disabled.
+
 Choose one registration method. For manual setup, merge the snippet from Winvela into `~/.codex/config.toml`. Update an existing `[mcp_servers.winvela]` section in place. The example assumes Winvela is in Applications.
 
 ```toml
@@ -37,7 +39,15 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Restart your local Codex client and check `/mcp` for `winvela`. Checking registration alone does not test access to your profiles. Try the list request below. Use `codex mcp remove winvela` to remove this registration. To revoke access in Winvela itself, switch off MCP in Settings.
+**After setup and every Winvela update**, open the installed version of Winvela and restart Codex. On Mac, quit the app running Codex with ⌘Q and reopen it. In Terminal, exit and relaunch each running Codex CLI session. Opening a new chat can leave the previous connector running. Winvela requires the connector and the app to use the same build.
+
+Check that `/mcp` lists `winvela`, then try the [list request](#verify-the-connection). `codex mcp get winvela` checks registration only.
+
+To use the same rule across projects, add the following text to your [global Codex instructions](https://developers.openai.com/codex/guides/agents-md/) in `~/.codex/AGENTS.md`.
+
+> Use the configured Winvela MCP tools directly. If a Winvela tool is unavailable, check the registration with `codex mcp get winvela` and report the error. Do not launch another connector or use Python or shell scripts as a fallback.
+
+Use `codex mcp remove winvela` to remove the registration. To revoke access in Winvela itself, switch off MCP in Settings.
 
 ### Other clients
 
@@ -108,7 +118,8 @@ A queued event confirms submission only. Check the remote application's response
 
 ## Troubleshooting
 
-- If tools appear but the first list call fails, open the matching app build and enable MCP. After updating or moving Winvela, refresh the path and restart the client process. Run only one MCP-enabled copy of Winvela.
+- **Always Allow is disabled.** Run `codex mcp get winvela`. Check that `command` points to the Winvela executable and `args` contains `--mcp`. Ask Codex to use the registered tools directly. If Winvela still cannot verify the launcher, only a one-time approval is available.
+- **`Transport closed` or a failed list request after an update.** Run only one MCP-enabled copy of the updated Winvela. If the app moved, update the path in the existing configuration. Fully quit and restart Codex or your other MCP client, then retry the [list request](#verify-the-connection).
 - If a session is absent, check its saved profile and sharing selection. After changing a destination, account, key path or tunnel, review the selection and reconnect. Unsaved destinations are excluded.
 - Permission requests expire after 55 seconds. Close other dialogs before retrying. If the client uses a shorter timeout, respond before it expires.
 - The app uses local [MCP stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) with [discovery](https://modelcontextprotocol.io/specification/2026-07-28/schema) and also supports the [initialize handshake](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle). The GUI and stdio process verify that each runs the same build as the same macOS user. The connector opens no network listener.

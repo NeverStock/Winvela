@@ -124,6 +124,8 @@ Turn on MCP first, then select only the saved profiles you want to share. Start 
 
 ### Set up Codex
 
+Use the `winvela` tools in Codex and let Codex launch Winvela directly with `--mcp`. A Python or shell script can prevent Winvela from verifying Codex, which can disable **Always Allow**.
+
 Use one method. In Winvela, choose **Codex** → **Copy**. Add the block to `~/.codex/config.toml` or update the existing section without duplicating it. This example assumes Winvela is in Applications.
 
 ```toml
@@ -139,7 +141,9 @@ codex mcp add winvela -- /Applications/Winvela.app/Contents/MacOS/Winvela --mcp
 codex mcp get winvela
 ```
 
-Restart your Codex client and check `/mcp`. For other MCP clients, copy the **JSON** configuration from Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
+**After setup and every Winvela update**, open Winvela, fully quit Codex (⌘Q on Mac) and reopen it. If you use Codex CLI, exit and relaunch it in Terminal. Check that `/mcp` lists `winvela`.
+
+For other MCP clients, copy the **JSON** configuration from Winvela. [Codex MCP ↗](https://developers.openai.com/codex/mcp/)
 
 ### Try it and review permissions
 
@@ -182,7 +186,7 @@ Start with either list tool. Use `profileId` to request a connection and `sessio
 
 ### Troubleshooting
 
-No tools? Check the path and restart Codex after updating Winvela. Missing PC? Check the saved profile and selection. For input, restore the session window and close local dialogs. If a prompt expired, ask again.
+If tools are missing or you see `Transport closed`, check the executable path with `codex mcp get winvela` and restart Codex. Missing PC? Check the saved profile and selection. For input, restore the session window and close local dialogs. If a prompt expired, ask again.
 
 To remove the entry from Codex CLI, run `codex mcp remove winvela`.
 
